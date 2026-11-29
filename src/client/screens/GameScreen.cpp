@@ -9,7 +9,7 @@ namespace screens {
 
     void GameScreen::onEnter() { 
         try {
-            ctx.engine.startGame();
+            //ctx.engine.startGame();
             ready = true;
         } catch (const std::exception& e) {
             std::cerr << "[Erreur] Impossible de demarrer la partie : " << e.what() << std::endl;
@@ -27,9 +27,9 @@ namespace screens {
     }
 
     void GameScreen::draw(sf::RenderWindow&) {
-        if (ready) ctx.render.update(ctx.engine.getPlateau(),
-                                     ctx.engine.getPlayers().at(0).getRobot(),
-                                     ctx.engine.getPlayers().at(0).getT2B()
+        if (ready) ctx.render.update(ctx.engine.getGameState().plateau,
+                                     ctx.engine.getGameState().joueurs.at(0).getRobot(),
+                                     ctx.engine.getGameState().joueurs.at(0).getTableau()
         );
     }
 

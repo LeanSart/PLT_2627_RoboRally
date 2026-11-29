@@ -8,18 +8,22 @@
     #include "board/Orientation.h"
     #include "board/TypeCase.h"
     #include "board/Plateau.h"
+    #include "board/Case_Plateau.h"
+    #include "board/ElementCase.h"
     #include "board/Robot.h"
-    #include "players/Tableau_2_bord.h"
+    #include "players/TableauDeBord.h"
+    #include "state/GameState.h"
     #include "AppContext.h"
     #include "GameEngine.h"
     #include "file/file.h"
+    #include "file/path.h"
 
     namespace engines {
 
     namespace {
-        
+
         /// CONSTANTES
-        
+
         // Disposition de la fenetre (1900 x 1000)
         constexpr unsigned int WINDOW_W = 1900;
         constexpr unsigned int WINDOW_H = 1000;
@@ -29,11 +33,10 @@
         constexpr float BOARD_AREA_W = 720.f; // largeur de la zone du plateau (a gauche)
 
         const sf::Vector2f BOARD_ORIGIN{ BOARD_MARGIN + 40.f, BOARD_MARGIN };
-        
-        //Tableau de bord à droite
+
+        // Tableau de bord à droite
         constexpr float DASH_X   = BOARD_MARGIN + BOARD_AREA_W + 50.f;
         constexpr float DASH_TOP = BOARD_MARGIN; // aligne avec le haut du plateau
-
 
         constexpr float HT_WIDTH         = 80.f;  // icone hors-tension (carree)
         constexpr float LIFE_WIDTH       = 300.f; // icone des vies (300 x 60)
@@ -50,7 +53,6 @@
         constexpr unsigned int FALLBACK_TILE = 50;
 
 
-
         /// UTILITAIRES
 
         // Taille d'une case : le plateau entier doit tenir dans sa zone
@@ -58,12 +60,12 @@
             const size_t rows = plateau.Grille.size();
             const size_t cols = rows > 0 ? plateau.Grille[0].size() : 0;
             if (rows == 0 || cols == 0) return 75.f;
-        
+
             const float maxW = BOARD_AREA_W / static_cast<float>(cols);
             const float maxH = (static_cast<float>(WINDOW_H) - 2.f * MARGIN) / static_cast<float>(rows);
             return std::min(maxW, maxH);
         }
-        
+
         // Redimensionne le sprite en carre de 'size' pixels et centre son origine
         void fitSprite(sf::Sprite& sprite, float size) {
             const sf::FloatRect b = sprite.getLocalBounds();
@@ -71,7 +73,7 @@
             sprite.setOrigin(b.width / 2.f, b.height / 2.f);
             sprite.setScale(size / b.width, size / b.height);
         }
-        
+
         // Redimensionne le sprite pour qu'il fasse 'width' pixels de large (ratio conserve)
         void fitSpriteWidth(sf::Sprite& sprite, float width) {
             const sf::FloatRect b = sprite.getLocalBounds();
@@ -156,22 +158,21 @@
             sprite.setScale(scale, scale);
         }
 
-    }
+    } // namespace
 
-    
-    
-    void RenderEngine::renderPlateau(const board::Plateau& plateau, float cell_size){
+
+    void RenderEngine::renderPlateau(const board::Plateau& plateau, float cell_size) {
         float PosY = BOARD_ORIGIN.y + cell_size / 2.f; // centre de la case
-        for(auto& row : plateau.Grille){
+        for (const auto& row : plateau.Grille) {
             float PosX = BOARD_ORIGIN.x + cell_size / 2.f;
-            for(auto& cell : row){
-                for(size_t i=0; i<cell.vec_case.size();i++){
-                    const char* path = texturePath(cell.vec_case[i]);
+            for (const auto& cell : row) {
+                for (const auto& elem : cell.getElements()) {
+                    const char* path = texturePath(elem.type);
                     if (!path) continue; // type de case sans texture : rien a dessiner
                     sf::Sprite sprite = renderSprite(path);
-                    fitSprite(sprite, cell_size); //Taille = une case (origine centree)
+                    fitSprite(sprite, cell_size); // Taille = une case (origine centree)
                     sprite.setPosition(PosX, PosY);
-                    sprite.setRotation(rotationFor(cell.vec_orientation[i]));
+                    sprite.setRotation(rotationFor(elem.orientation));
                     window.draw(sprite);
                 }
                 PosX += cell_size;
@@ -179,9 +180,10 @@
             PosY += cell_size;
         }
     }
-    
-    void RenderEngine::renderTableau_2_bord(const players::Tableau_2_bord& t2b) {
-        const int activeDamage = MAX_DAMAGE - t2b.getPoint_2_degat();// Points de degats : 10 icones (rouge, jaunes, puis blanches)
+
+    void RenderEngine::renderTableau_2_bord(const players::TableauDeBord& t2b) {
+        // Points de degats : 10 icones (rouge, jaunes, puis blanches)
+        const int activeDamage = MAX_DAMAGE - t2b.getDegats();
         if (activeDamage >= 0 && activeDamage <= MAX_DAMAGE) {
             float posX = DASH_X;
             for (int i = 0; i < MAX_DAMAGE; ++i) {
@@ -192,15 +194,19 @@
                 posX += WARN_SIZE + WARN_GAP;
             }
         }
-    
+
         // Hors-tension
-        sf::Sprite hors = renderSprite(t2b.getHors_tension() ? "assets/dashboard/hors-tension/activate.jpg" : "assets/dashboard/hors-tension/desactivate.jpg");
+        sf::Sprite hors = renderSprite(
+            t2b.horsTensionActif
+                ? "assets/dashboard/hors-tension/activate.jpg"
+                : "assets/dashboard/hors-tension/desactivate.jpg"
+        );
         fitSpriteWidth(hors, HT_WIDTH);
         hors.setPosition(DASH_X, DASH_TOP);
         window.draw(hors);
-    
+
         // Points de vie
-        const int lives = t2b.getPoint_2_vie();
+        const int lives = t2b.getVies();
         if (lives >= 0 && lives <= MAX_LIVES) {
             sf::Sprite life = renderSprite("assets/dashboard/lifepoints/" + std::to_string(lives) + "lives.png");
             fitSpriteWidth(life, LIFE_WIDTH);
@@ -208,21 +214,25 @@
             window.draw(life);
         }
     }
-    
+
     void RenderEngine::renderRobot(const board::Robot& robot, float cell_size) {
         sf::Sprite rbt = renderSprite("assets/robots/Robot0.png");
         fitSpriteContain(rbt, cell_size);
-        rbt.setPosition(BOARD_ORIGIN.x + robot.get_position().PosX * cell_size + cell_size / 2.f, BOARD_ORIGIN.y + robot.get_position().PosY * cell_size + cell_size / 2.f);
-        rbt.setRotation(rotationFor(robot.orientation));
+        const board::Position pos = robot.getPosition();
+        rbt.setPosition(
+            BOARD_ORIGIN.x + static_cast<float>(pos.PosX) * cell_size + cell_size / 2.f,
+            BOARD_ORIGIN.y + static_cast<float>(pos.PosY) * cell_size + cell_size / 2.f
+        );
+        rbt.setRotation(rotationFor(robot.getDirection()));
         window.draw(rbt);
     }
 
-    sf::Sprite RenderEngine::renderSprite(file::path assetfile){
+    sf::Sprite RenderEngine::renderSprite(file::path assetfile) {
         std::string path = assetfile.string();
-        
+
         auto [it, inserted] = textureCache.try_emplace(path);
         sf::Texture& texture = it->second;
-        
+
         if (inserted) {
             const bool exists = file::file::is_regular_file(assetfile);
             if (!exists) {
@@ -235,37 +245,38 @@
             texture.setSmooth(true);   // lissage : evite l'effet de damier a la reduction
             texture.generateMipmap();
         }
-        
+
         sf::Sprite sprite;
         sprite.setTexture(texture);
         return sprite;
     }
-    
-    void RenderEngine::run(){
-        try{
+
+    void RenderEngine::run() {
+        try {
             window.create(sf::VideoMode(WINDOW_W, WINDOW_H), "PLT : RoboRally", sf::Style::Titlebar | sf::Style::Close);
             window.setFramerateLimit(60);
-            
+
             sf::Font font;
             const char* fontPath = "assets/fonts/ROBO.ttf";
             if (!font.loadFromFile(fontPath))
                 throw std::runtime_error(std::string("Impossible de charger la police : ") + fontPath);
-            GameEngine engine = GameEngine();
+
+            GameEngine engine(state::GameState{});
             AppContext ctx{window, font, *this, engine};
             screens::ScreenManager screens(ctx);
             sf::Clock clock;
-                
-            while (window.isOpen() && !screens.isFinished()){
+
+            while (window.isOpen() && !screens.isFinished()) {
                 sf::Event event{};
-                while (window.pollEvent(event)){
-                    if (event.type == sf::Event::Closed){
+                while (window.pollEvent(event)) {
+                    if (event.type == sf::Event::Closed) {
                         window.close();
                         break;
                     }
                     screens.handleEvent(event);
                 }
                 if (!window.isOpen()) break;
-                
+
                 screens.update(clock.restart().asSeconds());
                 screens.draw(window);
                 window.display();
@@ -276,8 +287,8 @@
             std::cerr << "Erreur : " << e.what() << "\n";
         }
     }
-    
-    void RenderEngine::update(const board::Plateau& plateau,const board::Robot& robot,const players::Tableau_2_bord& t2b) {
+
+    void RenderEngine::update(const board::Plateau& plateau, const board::Robot& robot, const players::TableauDeBord& t2b) {
         const float cell_size = computeCellSize(plateau);
         renderPlateau(plateau, cell_size);
         renderRobot(robot, cell_size);
