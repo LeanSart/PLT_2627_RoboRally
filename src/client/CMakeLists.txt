@@ -56,3 +56,4 @@ endif()
 
 # vim: set sw=2 sts=2 et:
 
+add_compile_options(-include optional)
