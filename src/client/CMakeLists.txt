@@ -33,7 +33,7 @@ target_compile_options(${lib_client_target} PUBLIC
   -Wall -Wextra 
 )
 
-target_compile_options(${lib_client_target} PRIVATE
+target_compile_options(${lib_client_target} PUBLIC
         -include optional
 )
 
