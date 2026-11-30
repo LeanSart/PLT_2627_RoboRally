@@ -34,6 +34,10 @@ BOOST_AUTO_TEST_CASE(PositionAvancerToutesDirections) {
     auto o = p.avancer(board::Orientation::OUEST);
     BOOST_CHECK_EQUAL(o.PosX, 4);
     BOOST_CHECK_EQUAL(o.PosY, 5);
+
+    auto def = p.avancer(static_cast<board::Orientation>(99));
+    BOOST_CHECK_EQUAL(def.PosX, 5);
+    BOOST_CHECK_EQUAL(def.PosY, 5);
 }
 
 BOOST_AUTO_TEST_CASE(CasePlateauElementsEtGetters) {
@@ -148,6 +152,13 @@ BOOST_AUTO_TEST_CASE(PlateauLimitesMursAdjacenceEtQuais) {
     BOOST_CHECK_EQUAL(adjCentre.size(), 7u); // 8 voisines - 1 puits
     auto adjCoin = p.getCaseAdjacentesValides({0, 0});
     BOOST_CHECK_EQUAL(adjCoin.size(), 3u);
+
+    p.Grille[6][6].ajouterElement(board::TypeCase::MUR, board::Orientation::SUD);
+    BOOST_CHECK(p.passageBloque({6, 6}, board::Orientation::SUD));
+    BOOST_CHECK(p.passageBloque({6, 7}, board::Orientation::NORD));
+    p.Grille[6][6].ajouterElement(board::TypeCase::MUR, board::Orientation::NORD);
+    BOOST_CHECK(p.passageBloque({6, 6}, board::Orientation::NORD));
+    BOOST_CHECK(p.passageBloque({6, 5}, board::Orientation::SUD));
 
     auto q1 = p.trouverQuaiDepart(1);
     BOOST_REQUIRE(q1.has_value());

@@ -46,11 +46,6 @@ BOOST_AUTO_TEST_CASE(CreerVuePourJoueurMasqueAdversaires) {
     j1.setId(1);
     j1.setMain({{11, players::TypeMouvement::RECULER_1_CASE, 400, true}});
 
-    players::TableauDeBord t2(3);
-    t2.poserCarte(0, {20, players::TypeMouvement::AVANCER_2_CASES, 700, true});  // non revelee, non verrouillee
-    t2.poserCarte(1, {21, players::TypeMouvement::DEMI_TOUR, 50, false});        // revelee
-    t2.ajouterDegats(5); // verrouille registre 4
-    t2.poserCarte(4, {22, players::TypeMouvement::AVANCER_3_CASES, 800, true});  // ne passera pas car verrouille, testons avant verrou:
     players::TableauDeBord t2b(3);
     t2b.poserCarte(0, {20, players::TypeMouvement::AVANCER_2_CASES, 700, true});
     t2b.poserCarte(1, {21, players::TypeMouvement::DEMI_TOUR, 50, false});

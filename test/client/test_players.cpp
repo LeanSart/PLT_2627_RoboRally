@@ -35,6 +35,9 @@ BOOST_AUTO_TEST_CASE(TableauDeBordDegatsVerrousEtVies) {
     t.masquerRegistre(0);
     BOOST_CHECK(!t.estRevele(0));
     BOOST_CHECK(!t.estRevele(99));
+    BOOST_CHECK(t.poserCarte(3, c1));
+    t.revelerRegistre(99);  // hors bornes -> sans effet
+    t.masquerRegistre(99);  // hors bornes -> sans effet
 
     // +2 degats => 6 degats => verrous sur registres 4 et 3
     auto v1 = t.ajouterDegats(2);
