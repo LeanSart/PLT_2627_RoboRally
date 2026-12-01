@@ -16,4 +16,8 @@ namespace board {
         return *this;
     }
 
+    Position::Position(int PositionX, int PositionY) : PosX(PositionX), PosY(PositionY) {}
+
+    Position::Position() : PosX(-1), PosY(-1) {}
+
 } // namespace board

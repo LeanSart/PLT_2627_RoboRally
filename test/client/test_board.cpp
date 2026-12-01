@@ -41,9 +41,7 @@ BOOST_AUTO_TEST_CASE(PositionAvancerToutesDirections) {
 }
 
 BOOST_AUTO_TEST_CASE(CasePlateauElementsEtGetters) {
-    board::Case_Plateau c({3, 4});
-    BOOST_CHECK_EQUAL(c.getPosition().PosX, 3);
-    BOOST_CHECK_EQUAL(c.getPosition().PosY, 4);
+    board::Case_Plateau c;
 
     // Case vide : tout est faux / nullopt
     BOOST_CHECK(!c.aUnMur(board::Orientation::NORD));

@@ -35,7 +35,7 @@
         const sf::Vector2f BOARD_ORIGIN{ BOARD_MARGIN + 40.f, BOARD_MARGIN };
 
         // Tableau de bord à droite
-        constexpr float DASH_X   = BOARD_MARGIN + BOARD_AREA_W + 50.f;
+        constexpr float DASH_X   = BOARD_MARGIN + BOARD_AREA_W + 100.f;
         constexpr float DASH_TOP = BOARD_MARGIN; // aligne avec le haut du plateau
 
         constexpr float HT_WIDTH         = 80.f;  // icone hors-tension (carree)
@@ -181,6 +181,20 @@
         }
     }
 
+    void RenderEngine::renderArchive(const board::Robot& robot, float cell_size) {
+        sf::Sprite arc = renderSprite("assets/archive/red.png"); //A modifier
+        fitSpriteContain(arc, cell_size);
+        arc.setPosition(BOARD_ORIGIN.x + robot.getArchive().PosX * cell_size + cell_size / 2.f, BOARD_ORIGIN.y + robot.getArchive().PosY * cell_size + cell_size / 2.f);
+        window.draw(arc);
+    }
+
+    void RenderEngine::renderDrapeau(const board::Drapeau& flag, float cell_size){
+        sf::Sprite flg = renderSprite("assets/flags/Flag" + std::to_string(flag.id) +".png");
+        fitSpriteContain(flg, cell_size);
+        flg.setPosition(BOARD_ORIGIN.x + flag.pos.PosX * cell_size + cell_size / 2.f, BOARD_ORIGIN.y + flag.pos.PosY * cell_size + cell_size / 2.f);
+        window.draw(flg);
+    }
+
     void RenderEngine::renderTableau_2_bord(const players::TableauDeBord& t2b) {
         // Points de degats : 10 icones (rouge, jaunes, puis blanches)
         const int activeDamage = MAX_DAMAGE - t2b.getDegats();
@@ -213,10 +227,12 @@
             life.setPosition(DASH_X + LIFE_OFFSET_X, DASH_TOP + LIFE_OFFSET_Y);
             window.draw(life);
         }
+
+        //main
     }
 
     void RenderEngine::renderRobot(const board::Robot& robot, float cell_size) {
-        sf::Sprite rbt = renderSprite("assets/robots/Robot0.png");
+        sf::Sprite rbt = renderSprite("assets/robots/Robot" + std::to_string(robot.getIdJoueur()) + ".png");
         fitSpriteContain(rbt, cell_size);
         const board::Position pos = robot.getPosition();
         rbt.setPosition(
@@ -288,10 +304,19 @@
         }
     }
 
-    void RenderEngine::update(const board::Plateau& plateau, const board::Robot& robot, const players::TableauDeBord& t2b) {
+    void RenderEngine::update(GameEngine& engine) {
+        board::Plateau plateau = engine.getGameState().plateau;
         const float cell_size = computeCellSize(plateau);
         renderPlateau(plateau, cell_size);
-        renderRobot(robot, cell_size);
-        renderTableau_2_bord(t2b);
+        std::vector<board::Drapeau> drapeaux = engine.getGameState().drapeaux;
+        for (auto& d : drapeaux) {
+            renderDrapeau(d, cell_size);
+        }
+        std::vector<players::Joueur> joueurs = engine.getGameState().joueurs; 
+        for(auto& j : joueurs){
+            renderRobot(j.getRobot(), cell_size);
+            renderArchive(j.getRobot(), cell_size);
+            renderTableau_2_bord(j.getTableau()); //A modifier selon GameState
+        }
     }
 } // namespace engines

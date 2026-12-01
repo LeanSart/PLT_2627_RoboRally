@@ -6,11 +6,8 @@
 
 namespace board {
 
-Case_Plateau::Case_Plateau(Position p) : pos(p) {}
+Case_Plateau::Case_Plateau() = default;
 
-Position Case_Plateau::getPosition() {
-    return pos;
-}
 
 void Case_Plateau::ajouterElement(TypeCase type, Orientation dir) {
     elements.push_back({type, dir});
