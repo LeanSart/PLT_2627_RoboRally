@@ -1,24 +1,26 @@
-    #include "RenderEngine.h"
-    #include "screens/Screen.h"
-    #include "screens/ScreenManager.h"
-    #include <algorithm>
-    #include <iostream>
-    #include <string>
-    #include <stdexcept>
-    #include "board/Orientation.h"
-    #include "board/TypeCase.h"
-    #include "board/Plateau.h"
-    #include "board/Case_Plateau.h"
-    #include "board/ElementCase.h"
-    #include "board/Robot.h"
-    #include "players/TableauDeBord.h"
-    #include "state/GameState.h"
-    #include "AppContext.h"
-    #include "GameEngine.h"
-    #include "file/file.h"
-    #include "file/path.h"
+#include "RenderEngine.h"
+#include "AppContext.h"
+#include "GameEngine.h"
+#include "screens/Screen.h"
+#include "screens/ScreenManager.h"
+#include "board/Orientation.h"
+#include "board/TypeCase.h"
+#include "board/Plateau.h"
+#include "board/Case_Plateau.h"
+#include "board/ElementCase.h"
+#include "board/Robot.h"
+#include "players/TableauDeBord.h"
+#include "state/GameState.h"
+#include "file/file.h"
+#include "file/path.h"
 
-    namespace engines {
+#include <algorithm>
+#include <iostream>
+#include <string>
+#include <stdexcept>
+#include <cmath>
+
+namespace engines {
 
     namespace {
 
@@ -304,10 +306,160 @@
         }
     }
 
+    sf::Vector2f cellCenter(board::Position p, float cell_size) {
+        return {
+            BOARD_ORIGIN.x + (static_cast<float>(p.PosX) + 0.5f) * cell_size,
+            BOARD_ORIGIN.y + (static_cast<float>(p.PosY) + 0.5f) * cell_size
+        };
+    }
+
+    board::Orientation orientationOpposee(board::Orientation o) {
+        switch (o) {
+            case board::Orientation::NORD:  return board::Orientation::SUD;
+            case board::Orientation::EST:   return board::Orientation::OUEST;
+            case board::Orientation::SUD:   return board::Orientation::NORD;
+            case board::Orientation::OUEST: return board::Orientation::EST;
+        }
+        return board::Orientation::NORD;
+    }
+
+    sf::Vector2f dirOffset(board::Orientation o, float dist) {
+        switch (o) {
+            case board::Orientation::NORD:  return {0.f, -dist};
+            case board::Orientation::EST:   return {dist, 0.f};
+            case board::Orientation::SUD:   return {0.f, dist};
+            case board::Orientation::OUEST: return {-dist, 0.f};
+        }
+        return {0.f, 0.f};
+    }
+
+    void drawLaserBeam(sf::RenderWindow& window, sf::Vector2f p1, sf::Vector2f p2) {
+        constexpr float LASER_WIDTH = 5.f;
+        const float dx = std::abs(p2.x - p1.x);
+        const float dy = std::abs(p2.y - p1.y);
+        if (dx <= 0.f && dy <= 0.f) return;
+
+        sf::RectangleShape beam;
+        if (dx >= dy) {
+            beam.setSize({dx, LASER_WIDTH});
+            beam.setPosition(std::min(p1.x, p2.x), p1.y - LASER_WIDTH / 2.f);
+        } else {
+            beam.setSize({LASER_WIDTH, dy});
+            beam.setPosition(p1.x - LASER_WIDTH / 2.f, std::min(p1.y, p2.y));
+        }
+        beam.setFillColor(sf::Color::Red);
+        window.draw(beam);
+    }
+
+    void drawLaserBeams(sf::RenderWindow& window, sf::Vector2f p1, sf::Vector2f p2,
+                        board::Orientation dir, int count, float cell_size) {
+        if (count <= 1) {
+            drawLaserBeam(window, p1, p2);
+            return;
+        }
+
+        auto perp = [&](float d) -> sf::Vector2f {
+            if (dir == board::Orientation::NORD || dir == board::Orientation::SUD) {
+                return {d, 0.f};
+            }
+            return {0.f, d};
+        };
+
+        if (count == 2) {
+            const float off = 0.14f * cell_size;
+            drawLaserBeam(window, p1 - perp(off), p2 - perp(off));
+            drawLaserBeam(window, p1 + perp(off), p2 + perp(off));
+        } else {
+            const float off = 0.24f * cell_size;
+            drawLaserBeam(window, p1 - perp(off), p2 - perp(off));
+            drawLaserBeam(window, p1, p2);
+            drawLaserBeam(window, p1 + perp(off), p2 + perp(off));
+        }
+    }
+
+    void renderLasers(sf::RenderWindow& window, const state::GameState& state, float cell_size) {
+        if (state.etatTour != state::EtatTour::EXECUTION_PHASES ||
+            state.etatPhase != state::EtatPhase::ETAPE_D_TIRS_LASERS) {
+            return;
+        }
+
+        const int w = state.plateau.getLargeur();
+        const int h = state.plateau.getHauteur();
+
+        // lasers statiques du plateau (simple, double, triple)
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                board::Position pos{x, y};
+                if (auto laser = state.plateau.getCase(pos).getLaser()) {
+                    const board::Orientation dir = orientationOpposee(laser->orientation);
+                    const int count = (laser->type == board::TypeCase::LASER_SIMPLE) ? 1
+                                    : (laser->type == board::TypeCase::LASER_DOUBLE ? 2 : 3);
+
+                    const sf::Vector2f start = cellCenter(pos, cell_size) - dirOffset(dir, 0.5f * cell_size);
+                    sf::Vector2f end = cellCenter(pos, cell_size) + dirOffset(dir, 0.5f * cell_size);
+
+                    board::Position cur = pos;
+                    while (state.plateau.estDansLimites(cur)) {
+                        if (state.getRobotEn(cur) != nullptr) {
+                            end = cellCenter(cur, cell_size);
+                            break;
+                        }
+                        if (state.plateau.passageBloque(cur, dir)) {
+                            end = cellCenter(cur, cell_size) + dirOffset(dir, 0.5f * cell_size);
+                            break;
+                        }
+                        board::Position next = cur.avancer(dir);
+                        if (!state.plateau.estDansLimites(next)) {
+                            end = cellCenter(cur, cell_size) + dirOffset(dir, 0.5f * cell_size);
+                            break;
+                        }
+                        cur = next;
+                    }
+                    drawLaserBeams(window, start, end, dir, count, cell_size);
+                }
+            }
+        }
+
+        // lasers des robots actifs (1 faisceau)
+        for (const auto& j : state.joueurs) {
+            const auto r = j.getRobot();
+            const auto t = j.getTableau();
+            if (j.estElimine() || r.estDetruit() || t.horsTensionActif) continue;
+
+            board::Position depart = r.getPosition();
+            const board::Orientation dir = r.getDirection();
+            if (state.plateau.passageBloque(depart, dir)) continue;
+
+            const sf::Vector2f start = cellCenter(depart, cell_size);
+            sf::Vector2f end = cellCenter(depart, cell_size) + dirOffset(dir, 0.5f * cell_size);
+
+            board::Position cur = depart.avancer(dir);
+            while (state.plateau.estDansLimites(cur)) {
+                if (state.getRobotEn(cur) != nullptr) {
+                    end = cellCenter(cur, cell_size);
+                    break;
+                }
+                if (state.plateau.passageBloque(cur, dir)) {
+                    end = cellCenter(cur, cell_size) + dirOffset(dir, 0.5f * cell_size);
+                    break;
+                }
+                board::Position next = cur.avancer(dir);
+                if (!state.plateau.estDansLimites(next)) {
+                    end = cellCenter(cur, cell_size) + dirOffset(dir, 0.5f * cell_size);
+                    break;
+                }
+                cur = next;
+            }
+            drawLaserBeams(window, start, end, dir, 1, cell_size);
+        }
+    }
+
     void RenderEngine::update(GameEngine& engine) {
         board::Plateau plateau = engine.getGameState().plateau;
+        const auto& state = engine.getGameState();
         const float cell_size = computeCellSize(plateau);
         renderPlateau(plateau, cell_size);
+        renderLasers(window, state, cell_size);
         std::vector<board::Drapeau> drapeaux = engine.getGameState().drapeaux;
         for (auto& d : drapeaux) {
             renderDrapeau(d, cell_size);
