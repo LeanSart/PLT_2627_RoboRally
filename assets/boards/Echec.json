@@ -1,0 +1,7 @@
+{
+  "name": "Echec",
+  "width": 12,
+  "height": 12,
+  "grid": "aE aE aE_bN aE aE_bN aE aE aE_bN aE aE_bN aE aE_cN aE aE_lN aE_kE aE_kE_bS aE_kE aE_kE_bS aE_kE_bS aE_kE aE_kE_bS aE_kE aE_lE aE aE_bW aE_kN aE_fE aE aE_fE aE aE_fW aE aE_fW aE aE_kS aE_bE aE aE_kN_bE aE aE_zN aE aE_fE aE aE_fW aE aE_fW aE_kS_bW aE aE_bW aE_kN aE_fE aE aE_fE aE aE_zN aE aE_fW aE aE_kS aE_bE aE aE_kN_bE aE aE_fE aE aE_dN aE aE_fW aE aE_fW aE_kS_bW aE aE aE_kN_bE aE_fE aE aE_fE aE aE_dN aE aE_zN aE aE_kS_bW aE aE_bW aE_kN aE aE_fE aE aE_zN aE aE_fW aE aE_fW aE_kS aE_bE aE aE_kN_bE aE_fE aE aE_fE aE aE_fW aE aE_fW aE aE_kS_bW aE aE_bW aE_kN aE aE_fE aE aE_fE aE aE_fW aE aE_fW aE_kS aE_bE aE aE_lW aE_kW aE_kW_bN aE_kW aE_kW_bN aE_kW_bN aE_kW aE_kW_bN aE_kW aE_lS aE aE_cN aE aE_bS aE aE_bS aE aE aE_bS aE aE_bS aE aE",
+  "flags": [[8,3],[4,9]]
+}

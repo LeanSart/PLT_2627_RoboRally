@@ -1,0 +1,7 @@
+{
+    "name": "Caroussel",
+    "width": 12,
+    "height": 12,
+    "grid": "aE aE aE_bN aE aE_bN aE aE aE_bN aE aE_bN aE aE aE aE_lN aE_kE aE_kE aE_lE aE aE aE_lN aE_kE aE_kE aE_lE aE aE_bW aE_kN aE_qN aE_bS aE_kS aE_rN aE aE_kN aE_qN aE aE_kS aE_bE aE aE_kN aE_cN aE_qN aE_kS aE_bW aE_bE_vE aE_kN aE_dN aE_qN aE_kS aE aE_bW aE_lW aE_kW aE_kW aE_lS aE aE_rN aE_lW aE_kW aE_kW aE_lS aE_bE aE aE aE aE aE_rN aE aE aE aE_bN_vN aE_rN aE aE aE aE aE_rN aE_bS_vS aE aE aE aE_rN aE aE aE aE aE_bW aE_lN aE_kE aE_kE aE_lE aE_rN aE aE_lN aE_kE aE_kE aE_lE aE_bE aE aE_kN aE_qN aE_dN aE_kS aE_bW_vW aE_bE aE_kN aE_qN aE_cN aE_kS aE aE_bW aE_kN aE aE_qN aE_kS aE aE_rN aE_kN aE_bN aE_qN aE_kS aE_bE aE aE_lW aE_kW aE_kW aE_lS aE aE aE_lW aE_kW aE_kW aE_lS aE aE aE aE_bS aE aE_bS aE aE aE_bS aE aE_bS aE aE",
+    "flags": [[6,5],[11,12],[2,7]]
+}
