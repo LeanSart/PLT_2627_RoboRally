@@ -68,7 +68,17 @@ players::CarteProgramme carteFromJson(const Json::Value& v) {
             v.get("vitesse", 0).asInt(),
             true};
 }
- 
+
+Json::Value NiveauToJson(const players::NiveauIA& n) {
+    Json::Value v(Json::objectValue);
+    v["niveau_ia"] = static_cast<int>(n);
+    return v;
+} 
+
+players::NiveauIA NiveauFromJson(const int niveau) {
+    return {static_cast<players::NiveauIA>(niveau)};
+}
+
 Json::Value joueurToJson(const players::Joueur& j) {
     const auto r = j.getRobot();
     const auto t = j.getTableau();
@@ -359,8 +369,11 @@ bool GameEngine::load(file::path savePath) {
                                     [&](const players::CarteProgramme& c) { return cartesDetenues.count(c.id) > 0; }),
                      paquet.end());
     } else {
-        // --- Configuration de nouvelle partie ---
-        const int nbJoueurs = std::clamp(root.get("nb_joueurs", 1).asInt(), 1, 8);
+        const Json::Value& joueursJson = root["joueurs"];
+        int nbJoueurs = root.get("nb_joueurs", 1).asInt();
+        if (joueursJson.isArray() && !joueursJson.empty())
+            nbJoueurs = static_cast<int>(joueursJson.size());
+        nbJoueurs = std::clamp(nbJoueurs, 1, 8);
         nouvelEtat.etatTour = state::EtatTour::DISTRIBUTION;
         nouvelEtat.etatPhase = state::EtatPhase::ETAPE_A_REVELATION;
         nouvelEtat.numeroTour = 1;
@@ -374,11 +387,28 @@ bool GameEngine::load(file::path savePath) {
                 pos = quai->pos;
                 dir = quai->orientation;
             }
-            players::Joueur j(players::TableauDeBord(3), board::Robot(i, pos, dir));
-            j.setId(i);
-            j.setQuaiDepart(i);
-            j.setName("Joueur " + std::to_string(i));
-            nouvelEtat.joueurs.push_back(std::move(j));
+
+            // Lecture de la config du joueur (valeurs par défaut si absente)
+            const Json::Value cfg = (joueursJson.isArray() && static_cast<int>(joueursJson.size()) >= i)
+                                        ? joueursJson[i - 1]
+                                        : Json::Value(Json::objectValue);
+            const bool estIA      = cfg.get("ia", false).asBool();
+            const std::string nom = cfg.get("nom", "Joueur " + std::to_string(i)).asString();
+            const int niveau = cfg.get("niveau_ia", 0).asInt();
+
+            if (estIA) {
+                players::JoueurIA j(players::TableauDeBord(3), board::Robot(i, pos, dir), NiveauFromJson(niveau));
+                j.setId(i);
+                j.setQuaiDepart(i);
+                j.setName(nom);
+                nouvelEtat.joueurs.push_back(std::move(j));
+            } else {
+                players::Joueur j(players::TableauDeBord(3), board::Robot(i, pos, dir));
+                j.setId(i);
+                j.setQuaiDepart(i);
+                j.setName(nom);
+                nouvelEtat.joueurs.push_back(std::move(j));
+            }
         }
     }
  

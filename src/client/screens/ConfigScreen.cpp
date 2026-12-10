@@ -26,9 +26,20 @@ namespace screens{
         constexpr float Y_DOCK    = 450.f;
         constexpr float Y_J0      = 540.f;   // premiere ligne joueur
         constexpr float PAS_J     = 65.f;    // espacement entre lignes joueur
+        constexpr float COL_GAP   = 100.f;   // espace entre les deux colonnes
+        constexpr float COL_W     = 765.f;   // largeur d'une colonne joueur
+        constexpr float OFF_CHAMP = 235.f;   // centre du champ nom dans la colonne
+        constexpr float OFF_TEXTE = 65.f;    // debut du texte dans le champ nom
         constexpr float Y_LANCER  = 830.f;
         constexpr float Y_RETOUR  = 920.f;
         const sf::Vector2f BTN_PETIT{60.f, 60.f};
+
+        float colonneX(float cx, int index) {
+            return (index % 2 == 0) ? (cx - COL_GAP / 2.f - COL_W) : (cx + COL_GAP / 2.f);
+        }
+        float ligneY(int index) {
+            return Y_J0 + static_cast<float>(index / 2) * PAS_J;
+        }
         
         const std::array<std::pair<const char*, board::Orientation>, 4> ORIENTATIONS = {{
             {"Nord",  board::Orientation::NORD},
@@ -45,13 +56,13 @@ namespace screens{
             }
             return "Facile";
         }
-        const char* cleNiveau(players::NiveauIA n) {
+        const int cleNiveau(players::NiveauIA n) {
             switch (n) {
-                case players::NiveauIA::Facile:    return "facile";
-                case players::NiveauIA::Moyen:     return "moyen";
-                case players::NiveauIA::Difficile: return "difficile";
+                case players::NiveauIA::Facile:    return 0;
+                case players::NiveauIA::Moyen:     return 1;
+                case players::NiveauIA::Difficile: return 2;
             }
-            return "facile";
+            return 0;
         }
         bool estDockingBay(const std::string& stem) {
             return stem.rfind("Docking_Bay", 0) == 0;
@@ -108,18 +119,19 @@ namespace screens{
         champNom.setOutlineThickness(2.f);
         champNom.setOutlineColor(sf::Color::White);
  
-        // Lignes joueurs
+        // Lignes joueurs (2 colonnes)
         for (int i = 0; i < MAX_JOUEURS; ++i) {
-            const float y = Y_J0 + i * PAS_J;
+            const float x0 = colonneX(cx, i);
+            const float y = ligneY(i);
             joueurs[i].nom = "Joueur " + std::to_string(i + 1);
  
             sf::Text lbl("J" + std::to_string(i + 1), context.font, 30);
-            centerText(lbl, {cx - 440.f, y});
+            centerText(lbl, {x0 + 20.f, y});
             labelsJoueur.push_back(lbl);
  
             sf::RectangleShape champ({360.f, 50.f});
             champ.setOrigin(champ.getSize() / 2.f);
-            champ.setPosition(cx - 230.f, y);
+            champ.setPosition(x0 + OFF_CHAMP, y);
             champ.setFillColor(sf::Color(30, 30, 30, 200));
             champ.setOutlineThickness(2.f);
             champ.setOutlineColor(sf::Color::White);
@@ -128,10 +140,10 @@ namespace screens{
             textesJoueur.emplace_back("", context.font, 28);
  
             casesIA.emplace_back(context.font, sf::Vector2f{140.f, 50.f});
-            casesIA.back().setPos({cx + 60.f, y});
+            casesIA.back().setPos({x0 + 500.f, y});
  
             casesNiveau.emplace_back(context.font, sf::Vector2f{180.f, 50.f});
-            casesNiveau.back().setPos({cx + 240.f, y});
+            casesNiveau.back().setPos({x0 + 675.f, y});
         }
  
         refreshLabels();
@@ -234,11 +246,12 @@ void ConfigScreen::launchNewGame() {
         centerText(labelDocking, {cx, Y_DOCK});
  
         for (int i = 0; i < MAX_JOUEURS; ++i) {
-            const float y = Y_J0 + i * PAS_J;
+            const float x0 = colonneX(cx, i);
+            const float y = ligneY(i);
             textesJoueur[i].setString(joueurs[i].nom + (focus == i ? c : ""));
             const sf::FloatRect r = textesJoueur[i].getLocalBounds();
             textesJoueur[i].setOrigin(r.left, r.top + r.height / 2.f);
-            textesJoueur[i].setPosition(cx - 230.f - 170.f, y);
+            textesJoueur[i].setPosition(x0 + OFF_TEXTE, y);
  
             casesIA[i].setLabel(joueurs[i].ia ? "IA" : "Humain");
             casesNiveau[i].setActive(joueurs[i].ia);

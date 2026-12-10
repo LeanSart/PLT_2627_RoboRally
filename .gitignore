@@ -12,3 +12,4 @@ tmp
 .devcontainer
 saves/*
 .vscode/*
+test/Testing/Temporary/*

@@ -2,23 +2,141 @@
 #include "engines/GameEngine.h"
 #include "engines/RenderEngine.h"
 #include "ScreenManager.h"
+#include <algorithm>
 #include <iostream>
+#include <map>
+#include <set>
+#include <sstream>
 
 namespace screens {
     namespace {
     const sf::Color FOND_PANNEAU(10, 12, 25, 200);
     const sf::Color BLANC(240, 240, 240);
     const sf::Color GRIS(150, 150, 160);
+
+    // Zone du journal : coin sup. gauche (1620, 20), coin inf. droit (1880, 980)
+    constexpr float JOURNAL_LEFT   = 1620.f;
+    constexpr float JOURNAL_TOP    = 20.f;
+    constexpr float JOURNAL_RIGHT  = 1880.f;
+    constexpr float JOURNAL_BOTTOM = 980.f;
+    constexpr float JOURNAL_W      = JOURNAL_RIGHT - JOURNAL_LEFT;
+    constexpr float JOURNAL_H      = JOURNAL_BOTTOM - JOURNAL_TOP;
+
+    // Zone des tableaux de bord : coin sup. gauche (800, 20), coin inf. droit (1600, 980)
+    constexpr float DASH_LEFT   = 800.f;
+    constexpr float DASH_TOP    = 20.f;
+    constexpr float DASH_RIGHT  = 1600.f;
+    constexpr float DASH_BOTTOM = 980.f;
+    constexpr float DASH_W      = DASH_RIGHT - DASH_LEFT;
+    constexpr float DASH_GAP    = 20.f;
+    constexpr float DASH_COL_W  = (DASH_W - DASH_GAP) / 2.f;
+    constexpr float DASH_J1_H   = 200.f;
+    constexpr float DASH_ROW_H  = 170.f;
+
+    // Zone de la main du joueur courant : coin sup. gauche (800, 240), coin inf. droit (1600, 980)
+    constexpr float HAND_LEFT   = 800.f;
+    constexpr float HAND_TOP    = 240.f;
+    constexpr float HAND_RIGHT  = 1600.f;
+    constexpr float HAND_BOTTOM = 980.f;
+    constexpr float HAND_W      = HAND_RIGHT - HAND_LEFT;
+    constexpr float HAND_H      = HAND_BOTTOM - HAND_TOP;
+
+    int trouverProchainJoueurHumain(const state::GameState& st) {
+        if (st.etatTour != state::EtatTour::PROGRAMMATION) return -1;
+        for (const auto& j : st.joueurs) {
+            if (!j.estIA() && j.peutProgrammer() && !j.aValideProgrammation) {
+                return j.getId();
+            }
+        }
+        return -1;
+    }
+
+    bool selectionComplete(const std::vector<int>& selection, const std::vector<int>& libres) {
+        if (selection.size() != 5) return libres.empty();
+        for (int p : libres) {
+            if (p < 0 || p >= 5 || selection[p] < 0) return false;
+        }
+        return true;
+    }
+
+    std::set<int>& horsTensionDemandes(const GameScreen* self) {
+        static std::map<const GameScreen*, std::set<int>> parEcran;
+        return parEcran[self];
+    }
+
+    sf::FloatRect rectBoutonHorsTension() {
+        constexpr float size = 84.f;
+        return {DASH_RIGHT - size - 18.f, DASH_TOP + 62.f, size, size};
+    }
+
+    sf::Color couleurJoueur(int id) {
+        switch (id) {
+            case 1: return sf::Color(235, 65, 65);    // Rouge
+            case 2: return sf::Color(70, 210, 90);    // Vert
+            case 3: return sf::Color(85, 150, 255);   // Bleu
+            case 4: return sf::Color(50, 215, 210);   // Turquoise
+            case 5: return sf::Color(235, 195, 55);   // Doré
+            case 6: return sf::Color(175, 175, 185);  // Gris
+            case 7: return sf::Color(225, 75, 215);   // Magenta
+            case 8: return sf::Color(245, 245, 245);  // Blanc
+            default: return BLANC;
+        }
+    }
+
+    void drawHorsTensionIcon(sf::RenderWindow& w, engines::RenderEngine& render,
+                             const sf::FloatRect& r, bool actif, bool cliquable) {
+        sf::Sprite sprite = render.renderSprite(
+            actif ? "assets/dashboard/hors-tension/activate.jpg"
+                  : "assets/dashboard/hors-tension/desactivate.jpg"
+        );
+        const sf::FloatRect bounds = sprite.getLocalBounds();
+        if (bounds.width > 0.f && bounds.height > 0.f) {
+            sprite.setScale(r.width / bounds.width, r.height / bounds.height);
+        }
+        sprite.setPosition(r.left, r.top);
+        w.draw(sprite);
+
+        sf::RectangleShape cadre({r.width, r.height});
+        cadre.setPosition(r.left, r.top);
+        cadre.setFillColor(sf::Color::Transparent);
+        cadre.setOutlineThickness(cliquable ? 2.f : 1.f);
+        cadre.setOutlineColor(actif ? sf::Color(255, 180, 40) : (cliquable ? BLANC : GRIS));
+        w.draw(cadre);
+    }
+
+    std::vector<std::string> wrapText(const std::string& text, const sf::Font& font,
+                                      unsigned size, float maxWidth) {
+        std::vector<std::string> lines;
+        std::istringstream iss(text);
+        std::string word;
+        std::string current;
+        sf::Text probe;
+        probe.setFont(font);
+        probe.setCharacterSize(size);
+
+        while (iss >> word) {
+            std::string candidate = current.empty() ? word : (current + " " + word);
+            probe.setString(sf::String::fromUtf8(candidate.begin(), candidate.end()));
+            if (!current.empty() && probe.getLocalBounds().width > maxWidth) {
+                lines.push_back(current);
+                current = word;
+            } else {
+                current = std::move(candidate);
+            }
+        }
+        if (!current.empty()) lines.push_back(current);
+        return lines;
+    }
  
     std::string nomCarte(players::TypeMouvement t) {
         switch (t) {
-            case players::TypeMouvement::DEMI_TOUR:        return "Demi-tour";
-            case players::TypeMouvement::TOURNER_A_GAUCHE: return "Gauche";
-            case players::TypeMouvement::TOURNER_A_DROITE: return "Droite";
-            case players::TypeMouvement::RECULER_1_CASE:   return "Reculer 1";
-            case players::TypeMouvement::AVANCER_1_CASE:   return "Avancer 1";
-            case players::TypeMouvement::AVANCER_2_CASES:  return "Avancer 2";
-            case players::TypeMouvement::AVANCER_3_CASES:  return "Avancer 3";
+            case players::TypeMouvement::DEMI_TOUR:        return "DT";
+            case players::TypeMouvement::TOURNER_A_GAUCHE: return "G";
+            case players::TypeMouvement::TOURNER_A_DROITE: return "D";
+            case players::TypeMouvement::RECULER_1_CASE:   return "-1";
+            case players::TypeMouvement::AVANCER_1_CASE:   return "+1";
+            case players::TypeMouvement::AVANCER_2_CASES:  return "+2";
+            case players::TypeMouvement::AVANCER_3_CASES:  return "+3";
             default:                                       return "?";
         }
     }
@@ -44,9 +162,11 @@ namespace screens {
     void GameScreen::onEnter() { 
         try {
             //ctx.engine.startGame();
-            selection_.clear();
+            selection_.assign(5, -1);
+            horsTensionDemandes(this).clear();
             journal_.clear();
             stepTimer_ = 0.f;
+            localId_ = trouverProchainJoueurHumain(ctx.engine.getGameState());
             ready = true;
         } catch (const std::exception& e) {
             std::cerr << "[Erreur] Impossible de demarrer la partie : " << e.what() << std::endl;
@@ -92,13 +212,14 @@ namespace screens {
     void GameScreen::valider() {
         if (!programmationLocaleEnCours()) return;
         const auto libres = phasesLibres();
-        if (selection_.size() != libres.size()) return;
+        if (!selectionComplete(selection_, libres)) return;
  
         std::array<int, 5> indices{-1, -1, -1, -1, -1};
-        for (std::size_t k = 0; k < libres.size(); ++k) indices[libres[k]] = selection_[k];
+        for (int p : libres) indices[p] = selection_[p];
  
         if (ctx.engine.soumettreProgrammation(localId_, indices)) {
-            selection_.clear();
+            localId_ = trouverProchainJoueurHumain(ctx.engine.getGameState());
+            selection_.assign(5, -1);
             stepTimer_ = 0.f;
         }
     }
@@ -107,29 +228,43 @@ namespace screens {
     // Géométrie
     // ------------------------------------------------------------------
     sf::FloatRect GameScreen::rectCarteMain(int i, int n) const {
-        const float marge = 20.f, gap = 10.f;
-        float w = std::min(110.f, (winSize_.x - 2 * marge - (n - 1) * gap) / std::max(n, 1));
-        float h = w * 1.35f;
-        float total = n * w + (n - 1) * gap;
-        float x0 = (winSize_.x - total) / 2.f;
-        return {x0 + i * (w + gap), winSize_.y - h - 15.f, w, h};
+        constexpr int COLS = 5;
+        const float w = 130.f, h = 180.f, gapX = 20.f, gapY = 25.f;
+        const int row = i / COLS;
+        const int col = i % COLS;
+        const int countInRow = std::min(COLS, std::max(0, n - row * COLS));
+        const float rowW = static_cast<float>(countInRow) * w + static_cast<float>(std::max(0, countInRow - 1)) * gapX;
+        const float x0 = HAND_LEFT + (HAND_W - rowW) / 2.f;
+        const float y0 = HAND_TOP + 70.f;
+        return {x0 + static_cast<float>(col) * (w + gapX),
+                y0 + static_cast<float>(row) * (h + gapY),
+                w, h};
     }
  
     sf::FloatRect GameScreen::rectRegistre(int phase) const {
-        const float w = 90.f, h = 120.f, gap = 12.f;
-        float total = 5 * w + 4 * gap;
-        float x0 = (winSize_.x - total) / 2.f;
-        float yMain = rectCarteMain(0, 9).top;
-        return {x0 + phase * (w + gap), yMain - h - 45.f, w, h};
+        const float sw = 96.f, sh = 110.f, gap = 18.f;
+        const float total = 5.f * sw + 4.f * gap;
+        const float x0 = DASH_LEFT + (DASH_W - total) / 2.f;
+        const float y0 = DASH_TOP + 62.f;
+        return {x0 + static_cast<float>(phase) * (sw + gap), y0, sw, sh};
     }
  
     sf::FloatRect GameScreen::rectBouton() const {
-        sf::FloatRect dernier = rectRegistre(4);
-        return {dernier.left + dernier.width + 30.f, dernier.top + dernier.height / 2.f - 25.f, 160.f, 50.f};
+        const float w = 240.f, h = 65.f;
+        return {HAND_LEFT + (HAND_W - w) / 2.f, HAND_TOP + 560.f, w, h};
     }
  
     sf::FloatRect GameScreen::rectPanneauAdverse(int rang) const {
-        return {winSize_.x - 270.f, 10.f + rang * 120.f, 260.f, 110.f};
+        if (rang == 0) {
+            return {DASH_LEFT, DASH_TOP, DASH_W, DASH_J1_H};
+        }
+        const int idx = rang - 1;
+        const int col = idx % 2;
+        const int row = idx / 2;
+        const float x = DASH_LEFT + static_cast<float>(col) * (DASH_COL_W + DASH_GAP);
+        const float y = DASH_TOP + DASH_J1_H + DASH_GAP
+                      + static_cast<float>(row) * (DASH_ROW_H + DASH_GAP);
+        return {x, y, DASH_COL_W, DASH_ROW_H};
     }
  
     // ------------------------------------------------------------------
@@ -150,27 +285,47 @@ namespace screens {
         const float mx = static_cast<float>(event.mouseButton.x);
         const float my = static_cast<float>(event.mouseButton.y);
         const auto libres = phasesLibres();
+        if (selection_.size() != 5) selection_.assign(5, -1);
  
-        // Bouton valider
-        if (contient(rectBouton(), mx, my)) { valider(); return; }
+        // Bouton hors-tension du joueur courant
+        if (contient(rectBoutonHorsTension(), mx, my)) {
+            auto& demandes = horsTensionDemandes(this);
+            if (!demandes.erase(localId_)) demandes.insert(localId_);
+            return;
+        }
+
+        // Bouton valider (uniquement actif lorsque tous les registres libres sont remplis)
+        if (selectionComplete(selection_, libres) && contient(rectBouton(), mx, my)) {
+            valider();
+            return;
+        }
  
         // Clic sur un registre : retire la carte placée
-        for (std::size_t k = 0; k < libres.size(); ++k) {
-            if (k < selection_.size() && contient(rectRegistre(libres[k]), mx, my)) {
-                selection_.erase(selection_.begin() + k);
+        for (int p : libres) {
+            if (selection_[p] >= 0 && contient(rectRegistre(p), mx, my)) {
+                selection_[p] = -1;
                 return;
             }
         }
  
-        // Clic sur une carte de la main : ajoute (ou retire si déjà choisie)
+        // Clic sur une carte de la main : ajoute dans le premier registre vide (ou retire si déjà choisie)
         const auto* j = joueurLocal();
         if (!j) return;
         const int n = static_cast<int>(j->getMain().size());
         for (int i = 0; i < n; ++i) {
             if (!contient(rectCarteMain(i, n), mx, my)) continue;
-            auto it = std::find(selection_.begin(), selection_.end(), i);
-            if (it != selection_.end()) selection_.erase(it);
-            else if (selection_.size() < libres.size()) selection_.push_back(i);
+            for (int p : libres) {
+                if (selection_[p] == i) {
+                    selection_[p] = -1;
+                    return;
+                }
+            }
+            for (int p : libres) {
+                if (selection_[p] < 0) {
+                    selection_[p] = i;
+                    return;
+                }
+            }
             return;
         }
     }
@@ -185,21 +340,21 @@ namespace screens {
             std::string msg;
             switch (type) {
                 case engines::TypeEvenement::CARTE_REVELEE:
-                    msg = nom + " révèle une carte (vitesse " + std::to_string(valeur) + ")"; break;
+                    msg = nom + " revele une carte (vitesse " + std::to_string(valeur) + ")"; break;
                 case engines::TypeEvenement::DRAPEAU_TOUCHE:
                     msg = nom + " touche le drapeau " + std::to_string(valeur); break;
                 case engines::TypeEvenement::VICTOIRE:
                     msg = nom + " remporte la partie !"; break;
                 case engines::TypeEvenement::ARCHIVE_MAJ:
-                    msg = nom + " met à jour sa sauvegarde"; break;
+                    msg = nom + " met a jour sa sauvegarde"; break;
                 case engines::TypeEvenement::ROBOT_REPARE:
-                    msg = nom + " répare son robot"; break;
+                    msg = nom + " repare son robot"; break;
                 case engines::TypeEvenement::ROBOT_REAPPARU:
-                    msg = nom + " réapparaît"; break;
+                    msg = nom + " reapparait"; break;
                 case engines::TypeEvenement::HORS_TENSION_ACTIVE:
                     msg = nom + " est hors tension"; break;
                 default:
-                    msg = nom + " : évènement #" + std::to_string(static_cast<int>(type)); break;
+                    msg = nom + " : evenement" + std::to_string(static_cast<int>(type)); break;
             }
             journal_.push_back(msg);
             while (journal_.size() > MAX_JOURNAL) journal_.pop_front();
@@ -216,13 +371,20 @@ namespace screens {
         for (const auto& j : ctx.engine.getGameState().joueurs) ids.push_back(j.getId());
  
         if (etat == state::EtatTour::PROGRAMMATION) {
-            for (int id : ids) if (id != localId_) ctx.engine.completerProgrammationAleatoire(id);
+            for (const auto& j : ctx.engine.getGameState().joueurs){
+                if (j.estIA()) {ctx.engine.completerProgrammationAleatoire(j.getId());}
+            }
         } else if (etat == state::EtatTour::DECLARATION_HORS_TENSION) {
-            for (int id : ids) ctx.engine.declarerHorsTension(id, false);
+            auto& demandes = horsTensionDemandes(this);
+            for (int id : ids) {
+                const bool actif = demandes.count(id) > 0;
+                ctx.engine.declarerHorsTension(id, actif);
+                demandes.erase(id);
+            }
         } else if (etat == state::EtatTour::MAINTIEN_HORS_TENSION) {
             for (int id : ids) ctx.engine.repondreMaintienHorsTension(id, false);
         } else if (etat == state::EtatTour::PREPARATION_FIN_TOUR) {
-            // Respawn automatique (premier emplacement/direction valide), dans l'ordre de destruction
+            // Respawn automatique, dans l'ordre de destruction
             for (int id : ctx.engine.getGameState().ordreDestructionTour) {
                 const players::Joueur* j = nullptr;
                 for (const auto& cand : ctx.engine.getGameState().joueurs)
@@ -230,9 +392,9 @@ namespace screens {
                 if (!j || !j->enAttenteRespawn) continue;
                 auto pos = ctx.engine.getPositionsRespawnValides(id);
                 if (pos.empty()) continue;
-                auto dirs = ctx.engine.getDirectionsRespawnValides(id, pos.front());
+                auto dirs = ctx.engine.getDirectionsRespawnValides(id, pos.front()); //Laisser le joueur choisir son orietation de respawn
                 if (dirs.empty()) continue;
-                ctx.engine.choisirRespawn(id, pos.front(), dirs.front(), false);
+                ctx.engine.choisirRespawn(id, pos.front(), dirs.front(), j->getTableau().horsTensionAnnonce);
             }
         }
     }
@@ -247,8 +409,14 @@ namespace screens {
  
         gererActionsAutomatiques();
  
+        const int courant = trouverProchainJoueurHumain(ctx.engine.getGameState());
+        if (courant != localId_) {
+            localId_ = courant;
+            selection_.assign(5, -1);
+        }
+ 
         // Si ce n'est plus à nous de programmer, on vide la sélection
-        if (!programmationLocaleEnCours()) selection_.clear();
+        if (!programmationLocaleEnCours()) selection_.assign(5, -1);
  
         // En attente du joueur local : on ne fait pas avancer le moteur
         if (programmationLocaleEnCours()) return;
@@ -297,27 +465,48 @@ namespace screens {
     }
  
     void GameScreen::drawJournal(sf::RenderWindow& w) const {
-        const float h = 36.f + MAX_JOURNAL * 22.f;
-        sf::RectangleShape fond({400.f, h});
-        fond.setPosition(10.f, 10.f);
+        sf::RectangleShape fond({JOURNAL_W, JOURNAL_H});
+        fond.setPosition(JOURNAL_LEFT, JOURNAL_TOP);
         fond.setFillColor(FOND_PANNEAU);
+        fond.setOutlineThickness(1.f);
+        fond.setOutlineColor(GRIS);
         w.draw(fond);
- 
+
+        const float padX = 10.f;
         const auto& st = ctx.engine.getGameState();
         drawText(w, "Tour " + std::to_string(st.numeroTour) + " - Phase " + std::to_string(st.phaseCourante) + "/5",
-                 20.f, 14.f, 16, sf::Color(255, 220, 0));
-        float y = 40.f;
+                 JOURNAL_LEFT + padX, JOURNAL_TOP + 10.f, 16, sf::Color(255, 220, 0));
+
+        const float startY = JOURNAL_TOP + 40.f;
+        const float lineH  = 20.f;
+        const float maxW   = JOURNAL_W - 2.f * padX;
+        std::vector<std::string> wrapped;
         for (const auto& l : journal_) {
-            drawText(w, l, 20.f, y, 14, BLANC);
-            y += 22.f;
+            auto lines = wrapText(l, ctx.font, 14, maxW);
+            wrapped.insert(wrapped.end(), lines.begin(), lines.end());
+        }
+
+        const std::size_t maxLines = static_cast<std::size_t>(std::max(0.f, (JOURNAL_BOTTOM - 10.f - startY) / lineH));
+        const std::size_t first = wrapped.size() > maxLines ? wrapped.size() - maxLines : 0;
+        float y = startY;
+        for (std::size_t i = first; i < wrapped.size(); ++i) {
+            drawText(w, wrapped[i], JOURNAL_LEFT + padX, y, 14, BLANC);
+            y += lineH;
         }
     }
  
     void GameScreen::drawTableauxAdverses(sf::RenderWindow& w) const {
-        int rang = 0;
-        for (const auto& j : ctx.engine.getGameState().joueurs) {
-            if (j.getId() == localId_) continue;
-            const sf::FloatRect p = rectPanneauAdverse(rang++);
+        const auto& joueurs = ctx.engine.getGameState().joueurs;
+        if (joueurs.empty()) return;
+
+        const bool enProg = programmationLocaleEnCours();
+        const int topId = enProg ? localId_ : joueurs.front().getId();
+        const auto& demandesHT = horsTensionDemandes(this);
+        int rangAdverse = 1;
+
+        for (const auto& j : joueurs) {
+            const bool estTop = (j.getId() == topId);
+            const sf::FloatRect p = rectPanneauAdverse(estTop ? 0 : rangAdverse++);
             const auto t = j.getTableau();
  
             sf::RectangleShape fond({p.width, p.height});
@@ -327,16 +516,73 @@ namespace screens {
             fond.setOutlineColor(GRIS);
             w.draw(fond);
  
-            std::string titre = j.getName();
-            if (j.estElimine()) titre += "  [ELIMINE]";
-            else if (t.horsTensionActif) titre += "  [HORS TENSION]";
-            drawText(w, titre, p.left + 8.f, p.top + 6.f, 15, BLANC);
+            const float padX = estTop ? 16.f : 12.f;
+            const unsigned titleSize = estTop ? 18 : 16;
+            const unsigned infoSize  = estTop ? 15 : 14;
+            const int idRobot = j.getRobot().getIdJoueur() > 0 ? j.getRobot().getIdJoueur() : j.getId();
+
+            sf::Text nomText;
+            nomText.setFont(ctx.font);
+            nomText.setString(j.getName());
+            nomText.setCharacterSize(titleSize);
+            nomText.setFillColor(couleurJoueur(idRobot));
+            nomText.setPosition(p.left + padX, p.top + 8.f);
+            w.draw(nomText);
+
+            if (j.estElimine()) {
+                drawText(w, "  [ELIMINE]", p.left + padX + nomText.getLocalBounds().width,
+                         p.top + 8.f, titleSize, sf::Color(255, 120, 120));
+            } else if (t.horsTensionActif) {
+                drawText(w, "  [HORS TENSION]", p.left + padX + nomText.getLocalBounds().width,
+                         p.top + 8.f, titleSize, sf::Color(255, 180, 40));
+            }
+
             drawText(w, "Vies : " + std::to_string(t.getVies()) + "   Degats : " + std::to_string(t.getDegats()),
-                     p.left + 8.f, p.top + 28.f, 13, GRIS);
+                     p.left + padX, p.top + (estTop ? 34.f : 32.f), infoSize, GRIS);
+
+            const bool htActif = t.horsTensionActif || t.horsTensionAnnonce || demandesHT.count(j.getId()) > 0;
+            if (estTop) {
+                const sf::FloatRect htRect = rectBoutonHorsTension();
+                drawHorsTensionIcon(w, ctx.render, htRect, htActif, enProg);
+                drawText(w, "Hors-tension", htRect.left + 4.f, htRect.top + htRect.height + 4.f,
+                         12, htActif ? sf::Color(255, 180, 40) : GRIS);
+            } else {
+                const sf::FloatRect htRect{p.left + p.width - 44.f - 12.f, p.top + 8.f, 44.f, 44.f};
+                drawHorsTensionIcon(w, ctx.render, htRect, htActif, false);
+            }
+
+            if (estTop && enProg) {
+                const auto main = j.getMain();
+                for (int i = 0; i < 5; ++i) {
+                    const sf::FloatRect r = rectRegistre(i);
+                    sf::RectangleShape slot({r.width, r.height});
+                    slot.setPosition(r.left, r.top);
+                    slot.setFillColor(sf::Color(25, 25, 35, 200));
+                    slot.setOutlineThickness(2.f);
+                    slot.setOutlineColor(GRIS);
+                    w.draw(slot);
+                    drawText(w, "Phase " + std::to_string(i + 1), r.left + 4.f, r.top + r.height + 2.f, 12, GRIS);
+
+                    if (t.estVerrouille(i)) {
+                        if (const auto& c = t.getRegistre(i)) drawCarte(w, *c, r, false, true);
+                    } else if (selection_.size() == 5 && selection_[i] >= 0 &&
+                               selection_[i] < static_cast<int>(main.size())) {
+                        drawCarte(w, main[selection_[i]], r, true, false);
+                    }
+                }
+                continue;
+            }
  
-            const float sw = 44.f, sh = 50.f, gap = 6.f;
+            const float sw  = estTop ? 96.f : 64.f;
+            const float sh  = estTop ? 110.f : 86.f;
+            const float gap = estTop ? 18.f : 10.f;
+
             for (int i = 0; i < 5; ++i) {
-                sf::FloatRect s{p.left + 8.f + i * (sw + gap), p.top + 52.f, sw, sh};
+                sf::FloatRect s = estTop
+                    ? rectRegistre(i)
+                    : sf::FloatRect{p.left + (p.width - (5.f * sw + 4.f * gap)) / 2.f
+                                      + static_cast<float>(i) * (sw + gap),
+                                    p.top + 64.f, sw, sh};
                 sf::RectangleShape slot({sw, sh});
                 slot.setPosition(s.left, s.top);
                 slot.setOutlineThickness(1.f);
@@ -346,14 +592,18 @@ namespace screens {
                     if (t.estRevele(i)) {
                         slot.setFillColor(couleurCarte(c->type));
                         w.draw(slot);
-                        drawText(w, std::to_string(c->vitesse), s.left + 4.f, s.top + 4.f, 12, BLANC);
-                        drawText(w, nomCarte(c->type).substr(0, 5), s.left + 4.f, s.top + 28.f, 10, BLANC);
+                        drawText(w, std::to_string(c->vitesse), s.left + 5.f, s.top + 5.f, estTop ? 14 : 12, BLANC);
+                        drawText(w, nomCarte(c->type).substr(0, 5), s.left + 5.f, s.top + sh * 0.45f, estTop ? 18 : 14, BLANC);
                     } else {
                         slot.setFillColor(sf::Color(60, 60, 90));   // carte face cachée
                         w.draw(slot);
-                        drawText(w, "?", s.left + sw / 2.f - 4.f, s.top + 12.f, 18, GRIS);
+                        drawText(w, "?", s.left + sw / 2.f - (estTop ? 7.f : 5.f),
+                                 s.top + sh / 2.f - (estTop ? 17.f : 14.f), estTop ? 28 : 22, GRIS);
                     }
-                    if (t.estVerrouille(i)) drawText(w, "X", s.left + sw - 12.f, s.top + sh - 16.f, 12, sf::Color(255, 120, 120));
+                    if (t.estVerrouille(i)) {
+                        drawText(w, "X", s.left + sw - (estTop ? 16.f : 14.f),
+                                 s.top + sh - (estTop ? 20.f : 18.f), estTop ? 14 : 12, sf::Color(255, 120, 120));
+                    }
                 } else {
                     slot.setFillColor(sf::Color(25, 25, 35));
                     w.draw(slot);
@@ -363,53 +613,39 @@ namespace screens {
     }
  
     void GameScreen::drawProgrammationLocale(sf::RenderWindow& w) const {
+        if (!programmationLocaleEnCours()) return;
         const auto* j = joueurLocal();
         if (!j) return;
-        const auto t = j->getTableau();
-        const bool actif = programmationLocaleEnCours();
- 
-        // Infos du joueur local
-        drawText(w, j->getName() + "  -  Vies : " + std::to_string(t.getVies()) +
-                    "   Degats : " + std::to_string(t.getDegats()),
-                 rectRegistre(0).left, rectRegistre(0).top - 32.f, 16, BLANC);
- 
-        // 5 registres
+
+        // Rectangle noir semi-transparent (800, 240) -> (1600, 980)
+        sf::RectangleShape fond({HAND_W, HAND_H});
+        fond.setPosition(HAND_LEFT, HAND_TOP);
+        fond.setFillColor(sf::Color(0, 0, 0, 200));
+        fond.setOutlineThickness(1.f);
+        fond.setOutlineColor(GRIS);
+        w.draw(fond);
+
         const auto libres = phasesLibres();
-        for (int p = 0; p < 5; ++p) {
-            const sf::FloatRect r = rectRegistre(p);
-            const auto it = std::find(libres.begin(), libres.end(), p);
-            const int k = (it == libres.end()) ? -1 : static_cast<int>(it - libres.begin());
- 
-            sf::RectangleShape slot({r.width, r.height});
-            slot.setPosition(r.left, r.top);
-            slot.setFillColor(sf::Color(25, 25, 35, 200));
-            slot.setOutlineThickness(2.f);
-            slot.setOutlineColor(GRIS);
-            w.draw(slot);
-            drawText(w, "Phase " + std::to_string(p + 1), r.left + 4.f, r.top + r.height + 2.f, 12, GRIS);
- 
-            if (k < 0) {  // registre verrouillé : carte déjà posée
-                if (const auto& c = t.getRegistre(p)) drawCarte(w, *c, r, false, true);
-            } else if (actif && k < static_cast<int>(selection_.size())) {
-                const auto main = j->getMain();
-                const int idx = selection_[k];
-                if (idx >= 0 && idx < static_cast<int>(main.size())) drawCarte(w, main[idx], r, true, false);
-            } else if (!actif) {
-                if (const auto& c = t.getRegistre(p)) {
-                    if (t.estRevele(p)) drawCarte(w, *c, r, false, false);
-                    else {
-                        sf::RectangleShape dos({r.width, r.height});
-                        dos.setPosition(r.left, r.top);
-                        dos.setFillColor(sf::Color(60, 60, 90));
-                        w.draw(dos);
-                        drawText(w, "?", r.left + r.width / 2.f - 6.f, r.top + r.height / 2.f - 14.f, 28, GRIS);
-                    }
-                }
+        int nbPlaces = 0;
+        if (selection_.size() == 5) {
+            for (int p : libres) {
+                if (selection_[p] >= 0) ++nbPlaces;
             }
         }
- 
-        if (!actif) return;
- 
+        const int idRobot = j->getRobot().getIdJoueur() > 0 ? j->getRobot().getIdJoueur() : j->getId();
+        sf::Text nomText;
+        nomText.setFont(ctx.font);
+        nomText.setString(j->getName());
+        nomText.setCharacterSize(18);
+        nomText.setFillColor(couleurJoueur(idRobot));
+        nomText.setPosition(HAND_LEFT + 20.f, HAND_TOP + 18.f);
+        w.draw(nomText);
+
+        drawText(w, " : choisissez vos cartes (" + std::to_string(nbPlaces) + "/"
+                    + std::to_string(libres.size()) + ")",
+                 HAND_LEFT + 20.f + nomText.getLocalBounds().width + 4.f, HAND_TOP + 18.f,
+                 18, sf::Color(255, 220, 0));
+
         // Main (9 cartes ou moins si dégâts)
         const auto main = j->getMain();
         const int n = static_cast<int>(main.size());
@@ -417,20 +653,27 @@ namespace screens {
             const bool choisie = std::find(selection_.begin(), selection_.end(), i) != selection_.end();
             drawCarte(w, main[i], rectCarteMain(i, n), choisie, false);
         }
- 
-        // Bouton valider
-        const bool complet = selection_.size() == libres.size();
-        const sf::FloatRect b = rectBouton();
-        sf::RectangleShape btn({b.width, b.height});
-        btn.setPosition(b.left, b.top);
-        btn.setFillColor(complet ? sf::Color(40, 160, 70) : sf::Color(70, 70, 70));
-        btn.setOutlineThickness(2.f);
-        btn.setOutlineColor(BLANC);
-        w.draw(btn);
-        drawText(w, "Valider (" + std::to_string(selection_.size()) + "/" + std::to_string(libres.size()) + ")",
-                 b.left + 18.f, b.top + 14.f, 18, BLANC);
- 
-        drawText(w, "Choisissez vos cartes puis validez (Entree)", rectRegistre(0).left, rectRegistre(0).top - 54.f, 14, sf::Color(255, 220, 0));
+
+        // Bouton valider : apparaît uniquement lorsque tous les registres libres sont remplis
+        if (selectionComplete(selection_, libres)) {
+            const sf::FloatRect b = rectBouton();
+            sf::RectangleShape btn({b.width, b.height});
+            btn.setPosition(b.left, b.top);
+            btn.setFillColor(sf::Color(40, 160, 70));
+            btn.setOutlineThickness(2.f);
+            btn.setOutlineColor(BLANC);
+            w.draw(btn);
+
+            sf::Text label;
+            label.setFont(ctx.font);
+            label.setString("Valider");
+            label.setCharacterSize(24);
+            label.setFillColor(BLANC);
+            const sf::FloatRect bounds = label.getLocalBounds();
+            label.setPosition(b.left + (b.width - bounds.width) / 2.f - bounds.left,
+                              b.top + (b.height - bounds.height) / 2.f - bounds.top);
+            w.draw(label);
+        }
     }
  
     void GameScreen::draw(sf::RenderWindow& window) {

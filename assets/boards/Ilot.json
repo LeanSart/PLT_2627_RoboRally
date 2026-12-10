@@ -1,0 +1,7 @@
+{
+    "name": "Ilot",
+    "width": 12,
+    "height": 12,
+    "grid": "aE aE aE_bN aE aE_bN aE aE aE_bN aE aE_bN aE aE aE aE_zN aE_zN aE aE aE aE aE aE aE_zN aE_zN aE aE_bW aE_zN aE_fN aE_fE aE_fE aE_fE aE_fE_bS aE_fE aE_fE aE_fE aE_zN aE_cN_bE aE aE aE_fN aE_rN aE_fW aE_fW aE_fW aE_fW aE_rN aE_fS aE aE aE_bW aE aE_fN aE_fS aE aE aE_zN aE_zN aE_fN aE_fS aE aE_bE aE aE aE_fN_bE aE_jS aE_fW aE_fW aE aE_zN aE_fN aE_fS aE aE aE aE aE_fN aE_fS aE_zN aE_dN aE_fW aE_fW aE_jN aE_fS_bW aE aE aE_bW aE aE_fN aE_fS aE_zN aE_zN aE aE aE_fN aE_fS aE aE_bE aE aE aE_fN aE_rN aE_fE aE_fE aE_fE aE_fE aE_rN aE_fS aE aE aE_bW aE_zN aE_qN aE_fW aE_fW aE_fW aE_fW_bN aE_fW aE_fW aE_qN aE_zN aE_bE aE aE_zN aE_zN aE aE aE aE aE aE aE_zN aE_zN aE aE_cN aE aE_bS aE aE_bS aE aE aE_bS aE aE_bS aE aE",
+    "flags": [[7,2],[2,7],[12,5]]
+}

@@ -1,0 +1,7 @@
+{
+    "name": "Coupe-Coupe",
+    "width": 12,
+    "height": 12,
+    "grid": "aE aE aE_bN aE aE_bN aE_fS aE_fN aE_bN aE aE_bN aE aE_cN aE_fW aE_bN_bS_yS aE_fW aE_fW aE_fW aE_gS aE_fN aE aE aE aE_zN aE aE_bW aE aE_dN aE_bS aE_bW_vW aE_rN aE_qN aE aE aE_bE aE_bS aE_bE aE_fE aE_fE aE_fE aE aE_kE aE_kE aE_kE aE_kE aE_kE aE_oE aE_kE aE_kE aE_bE aE aE aE_qN aE aE aE aE aE aE_kN aE aE_bE aE aE aE_zN aE_rN aE aE aE_dN aE_fS aE_bW_bN aE_lW aE_kW_bS_vS aE_kE aE aE aE aE_bS_xS aE_fW aE_fW aE_hN_bN aE_rN aE_fE aE_fE aE_fE aE_fE aE_bW aE_bN_vN aE aE aE aE_zN aE_fN aE aE aE aE aE_bE aE_fW aE_fW aE_fW aE_rN aE aE_bW_vW aE_qN aE_bE aE aE_fW aE_fW aE_fW aE_bW aE aE_zN aE_fN aE aE aE_fN aE_dN aE_zN aE_fW aE_hN aE_bE aE aE_bN aE aE_fN aE aE_bW aE_fN aE aE aE aE_fN aE aE_cN aE aE_bS aE_fN aE_bS aE aE_fN aE_bS aE aE_bS aE_fN aE",
+    "flags": [[5,10],[10,12],[2,11],[12,8]]
+}

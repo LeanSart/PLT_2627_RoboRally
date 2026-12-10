@@ -4094,7 +4094,7 @@
             <dia:string>#constexpr std::size_t#</dia:string>
           </dia:attribute>
           <dia:attribute name="value">
-            <dia:string>#8#</dia:string>
+            <dia:string>#20#</dia:string>
           </dia:attribute>
           <dia:attribute name="comment">
             <dia:string>##</dia:string>
@@ -8496,7 +8496,7 @@
         <dia:point val="34.4826,27.6668"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="34.4326,26.05;97.7041,28.1"/>
+        <dia:rectangle val="34.4326,25.74;97.7041,27.7168"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>
@@ -8943,7 +8943,7 @@
         <dia:point val="70.1916,-5.4"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="70.1416,-5.45;74.6856,4.4"/>
+        <dia:rectangle val="70.1416,-5.45;74.6856,3.6"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>

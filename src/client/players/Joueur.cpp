@@ -36,5 +36,7 @@ namespace players {
     void Joueur::setTableau(TableauDeBord tableau) { this->tableau = tableau; }
     void Joueur::setMain(std::vector<CarteProgramme> mainCarte) { this->mainCartes = std::move(mainCarte); }
     void Joueur::setDernierDrapeauTouche(int dernierDrapeauTouche) { this->dernierDrapeauTouche = dernierDrapeauTouche; }
+    bool Joueur::estIA () const { return estIA_; };
+
 
 } // namespace players

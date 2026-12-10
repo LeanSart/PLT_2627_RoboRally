@@ -1,0 +1,7 @@
+{
+    "name": "Maelstrom",
+    "width": 12,
+    "height": 12,
+    "grid": "aE_cN aE_kS aE_tN_bN aE aE_uN_bN aE_kS aE aE_uN_bN aE aE_tN_bN aE aE aE aE_mS aE_kE aE_kE aE_kE aE_jW aE_kS aE_kS aE_kS aE_kS aE_mN aE aE_tW_bW aE_gN aE_fE aE_fE aE_fE aE_fE aE_fE aE_fE aE_fE aE_gW aE_kS aE_tE_bE aE aE_fN aE_lN aE_kE aE_kE aE_kE_vN_bN aE_kE aE_kE aE_lW aE_fS aE_kS aE_dN aE_uW_bW aE_fN aE_kN aE_gN aE_fE aE_fE aE_fE_vN_bN aE_gW aE_kS aE_fS aE_kS aE_uE_bE aE aE_fN aE_kN aE_fN aE_lN_bW aE_zN aE_zN aE_fS aE_vE_bE aE_fS aE_pS aE_kW aE_fE aE_jN aE_kN aE_fN_bW aE_kN aE_zN aE_zN aE_gS_vE_bE aE_kS aE_fS aE_kS aE_fE aE_uW_bW aE_fN aE_kN aE_fN aE_lE aE_kW_bS aE_kW aE_kW aE_lN aE_fS aE_kS aE_uE_bE aE aE_fN aE_kN aE_gE aE_fW aE_fW aE_fW_bS aE_fW aE_fW aE_gN aE_kS aE_fS aE aE_tW_bW aE_fN aE_lE aE_kW aE_kW aE_kW aE_kW aE_kW aE_kW aE_kW aE_lN aE_tE_bE aE aE_gE aE_fW aE_fW aE_fW aE_fW aE_jE aE_fW aE_fW aE_hN aE aE aE aE_tS_bS aE aE_uS_bS aE_fS aE_fN aE_uS_bS aE aE_tS_bS aE_fN aE_cN",
+    "flags": [[1,9],[6,1]]
+}

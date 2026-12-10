@@ -76,7 +76,7 @@ ${CMAKE_CTEST_COMMAND} -j --output-on-failure --timeout 300 \
           EXECUTABLE ${test_runner}
           DEPENDS ${test_runner}
           EXCLUDE ${COVER_GCOVR_EXCLUDES}
-          LCOV_ARGS "--ignore-errors" "mismatch,mismatch,inconsistent"
+          LCOV_ARGS "--ignore-errors" "mismatch,mismatch,inconsistent,version"
     )
   SETUP_TARGET_FOR_COVERAGE_GCOVR_XML(
           NAME code-coverage-gcov

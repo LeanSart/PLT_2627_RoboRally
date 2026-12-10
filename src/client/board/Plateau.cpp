@@ -5,9 +5,12 @@
 #include <memory>
 #include "../../../extern/jsoncpp-1.8.0/json/json.h"
 
+constexpr int COUNT_ORIENTATION = 3;
+
 namespace board {
 
 namespace {
+
 Orientation orientationOpposee(Orientation d) {
     switch (d) {
         case Orientation::NORD:  return Orientation::SUD;
@@ -21,33 +24,9 @@ Orientation orientationOpposee(Orientation d) {
 
 Plateau::Plateau() : Hauteur(12), Largeur(12), orientation(Orientation::NORD) {
     Grille.resize(Hauteur, std::vector<Case_Plateau>(Largeur));
-    /*
-    Grille.resize(Hauteur);
-    for (int y = 0; y < Hauteur; ++y) {
-        Grille[y].reserve(Largeur);
-        for (int x = 0; x < Largeur; ++x) {
-            Grille[y].emplace_back(Position{x, y});
-            Grille[y].back().ajouterElement(TypeCase::CASE_SIMPLE, Orientation::NORD);
-        }
-    }
-    // Quais de depart par defaut pour eviter un plateau vide
-    for (int i = 0; i < 8 && i < Largeur; ++i) {
-        auto dock = static_cast<TypeCase>(static_cast<int>(TypeCase::START_DOCK_1) + i);
-        Grille[Hauteur - 1][i].ajouterElement(dock, Orientation::NORD);
-    }
-    */
 }
 
 void Plateau::loadPlateau(file::path BoardPath, Orientation orientation_plateau, file::path docking_bayPath) {
-    /*
-    (void)docking_bayPath;
-    nom = BoardPath.stem().string();
-    orientation = orientation_plateau;
-    // Initialise une grille valide 12x12 (a completer avec ton parseur JSON de plateau)
-    *this = Plateau();
-    nom = BoardPath.stem().string();
-    orientation = orientation_plateau;
-    */
     std::ifstream Boardfile(BoardPath);
     std::ifstream Docking_bayfile(docking_bayPath);
     if (!Boardfile.is_open()) {
@@ -181,7 +160,11 @@ void Plateau::loadPlateau(file::path BoardPath, Orientation orientation_plateau,
                 orientation_case = Orientation::NORD;
             }
 
-            current_cell.ajouterElement(Type_Case,orientation_case);
+            if (row < 14){ //Tourner uniquement le plateau et pas la docking_bay
+                current_cell.ajouterElement(Type_Case,static_cast<board::Orientation>((static_cast<int>(orientation_case) + static_cast<int>(orientation_plateau) % COUNT_ORIENTATION)));
+            }else{
+                current_cell.ajouterElement(Type_Case,orientation_case);
+            }
         }
         Grille[row][col] = current_cell; 
         if(col == (Largeur-1)){col = 0;row++;} else{col++;}
