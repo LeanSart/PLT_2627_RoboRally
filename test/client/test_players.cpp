@@ -6,6 +6,8 @@
 
 #include "../../src/client/players/TableauDeBord.h"
 #include "../../src/client/players/Joueur.h"
+#include "../../src/client/players/JoueurIA.h"
+#include "../../src/client/players/NiveauIA.h"
 #include "../../src/client/players/CarteProgramme.h"
 #include "../../src/client/players/PaquetCartes.h"
 
@@ -93,6 +95,7 @@ BOOST_AUTO_TEST_CASE(JoueurGettersSettersEtProgrammation) {
     BOOST_CHECK_EQUAL(j.getQuaiDepart(), 3);
     BOOST_CHECK_EQUAL(j.getDernierDrapeauTouche(), 1);
     BOOST_CHECK_EQUAL(j.getMain().size(), 1u);
+    BOOST_CHECK_EQUAL(j.estIA(),false);
     BOOST_CHECK(j.peutProgrammer());
 
     auto tHT = j.getTableau();
@@ -136,6 +139,38 @@ BOOST_AUTO_TEST_CASE(PaquetCartesPiocheDefausseEtRecyclage) {
     BOOST_CHECK(c3.id == 1 || c3.id == 2);
     BOOST_CHECK_EQUAL(paquet.taillePioche(), 1u);
     BOOST_CHECK_EQUAL(paquet.tailleDefausse(), 0u);
+}
+
+BOOST_AUTO_TEST_CASE(JoueurAI){
+    players::TableauDeBord t(2);
+    board::Robot r(1, {2, 3}, board::Orientation::EST);
+    players::JoueurIA j(t, r, players::NiveauIA::Facile);
+    BOOST_CHECK_EQUAL(j.niveau, players::NiveauIA::Facile);
+    j.setId(42);
+    j.setName("Alice");
+    j.setQuaiDepart(3);
+    j.setDernierDrapeauTouche(1);
+    j.setMain({{1, players::TypeMouvement::DEMI_TOUR, 50, true}});
+
+    BOOST_CHECK_EQUAL(j.getId(), 42);
+    BOOST_CHECK_EQUAL(j.getName(), "Alice");
+    BOOST_CHECK_EQUAL(j.getQuaiDepart(), 3);
+    BOOST_CHECK_EQUAL(j.getDernierDrapeauTouche(), 1);
+    BOOST_CHECK_EQUAL(j.getMain().size(), 1u);
+    BOOST_CHECK_EQUAL(j.estIA(),true);
+    BOOST_CHECK(j.peutProgrammer());
+
+    auto tHT = j.getTableau();
+    tHT.horsTensionActif = true;
+    j.setTableau(tHT);
+    BOOST_CHECK(!j.peutProgrammer());
+
+    tHT.horsTensionActif = false;
+    tHT.perdreUneVie();
+    tHT.perdreUneVie();
+    j.setTableau(tHT);
+    BOOST_CHECK(j.estElimine());
+    BOOST_CHECK(!j.peutProgrammer());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -553,7 +553,7 @@
             <dia:string>##</dia:string>
           </dia:attribute>
           <dia:attribute name="visibility">
-            <dia:enum val="2"/>
+            <dia:enum val="1"/>
           </dia:attribute>
           <dia:attribute name="abstract">
             <dia:boolean val="false"/>
@@ -850,8 +850,8 @@
       <dia:attribute name="orth_points">
         <dia:point val="58.4396,-8.1765"/>
         <dia:point val="58.4396,-9.2265"/>
-        <dia:point val="33.5305,-9.2265"/>
-        <dia:point val="33.5305,-5.67443"/>
+        <dia:point val="33.5306,-9.2265"/>
+        <dia:point val="33.5306,-5.67443"/>
         <dia:point val="8.17151,-5.67443"/>
       </dia:attribute>
       <dia:attribute name="orth_orient">
@@ -4115,7 +4115,7 @@
         <dia:point val="58.4396,-3.12619"/>
       </dia:attribute>
       <dia:attribute name="obj_bb">
-        <dia:rectangle val="58.3896,-3.17619;97.6955,-0.19093"/>
+        <dia:rectangle val="58.3896,-3.21856;97.6955,-0.99093"/>
       </dia:attribute>
       <dia:attribute name="meta">
         <dia:composite type="dict"/>

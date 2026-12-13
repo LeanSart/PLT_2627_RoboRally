@@ -26,7 +26,6 @@ board::Orientation orientationOpposee(board::Orientation d) {
         case board::Orientation::SUD:   return board::Orientation::NORD;
         case board::Orientation::OUEST: return board::Orientation::EST;
     }
-    return board::Orientation::NORD;
 }
 } // namespace
 

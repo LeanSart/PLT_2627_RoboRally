@@ -137,7 +137,5 @@ namespace file {
             }
         }
         closedir(dir);
-        return entries;
-    }
-
+        return entries;}
 }

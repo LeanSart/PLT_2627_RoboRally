@@ -37,8 +37,7 @@ std::vector<players::CarteProgramme> creerPaquetParDefaut() {
     add(players::TypeMouvement::AVANCER_1_CASE,   18, 490, 10);
     add(players::TypeMouvement::AVANCER_2_CASES,  12, 670, 10);
     add(players::TypeMouvement::AVANCER_3_CASES,  6, 790, 10);
-    return cartes;
-}
+    return cartes;}
 
 // ---------------------------------------------------------------------------
 // Sérialisation JSON

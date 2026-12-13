@@ -4,6 +4,7 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include "../../src/client/engines/AppContext.h"
 #include "../../src/client/engines/GameEngine.h"
 #include "../../src/client/engines/CombatEtDegats.h"
 #include "../../src/client/engines/MouvementPlateau.h"
@@ -94,6 +95,10 @@ BOOST_AUTO_TEST_CASE(MouvementsPousseeMursPuitsEtTapis) {
     gs.plateau.Grille[7][8].ajouterElement(board::TypeCase::PUSHER_ODD, board::Orientation::SUD);
     engines::MouvementPlateau::activerRepoussoirs(ctx);
     BOOST_CHECK_EQUAL(gs.joueurs[1].getRobot().getPosition().PosY, 8);
+
+    gs.joueurs.push_back(makeJoueur(3, {2, 9}, board::Orientation::OUEST));
+    engines::MouvementPlateau::deplacerSelonCarte(ctx, gs.joueurs[2], players::TypeMouvement::RECULER_1_CASE);
+    BOOST_CHECK_EQUAL(gs.joueurs[2].getRobot().getPosition().PosX, 3);
 }
 
 BOOST_AUTO_TEST_CASE(TapisCollisionsViragesEtChutes) {
@@ -310,8 +315,8 @@ BOOST_AUTO_TEST_CASE(GameEngineDrapeauxVictoireRespawnEtMaintienHorsTension) {
 }
 
 BOOST_AUTO_TEST_CASE(GameEngineLoadJson) {
-    const std::string tmpValid = "test_save_valid.json";
-    const std::string tmpBad   = "test_save_bad.json";
+    const std::string tmpValid = "/test/client/Temporary/test_save_valid.json";
+    const std::string tmpBad   = "/test/client/Temporary/test_save_bad.json";
     {
         std::ofstream f1(tmpValid);
         f1 << R"({"nb_joueurs": 3, "plateau": "Test", "orientation_plateau": 1, "docking_bay": "DB1"})";
@@ -329,4 +334,14 @@ BOOST_AUTO_TEST_CASE(GameEngineLoadJson) {
     std::remove(tmpBad.c_str());
 }
 
+
+BOOST_AUTO_TEST_CASE(AppContext) {
+sf::RenderWindow w;
+sf::Font f;
+engines::RenderEngine r;
+engines::GameEngine g(state::GameState{});
+engines::AppContext ctx{w,f,r,g};
+ctx.goTo(screens::ScreenId::PARTIE);
+BOOST_CHECK_EQUAL(ctx.requested, screens::ScreenId::PARTIE);
+}
 BOOST_AUTO_TEST_SUITE_END()
