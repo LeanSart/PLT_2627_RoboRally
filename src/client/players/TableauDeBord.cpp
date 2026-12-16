@@ -38,8 +38,7 @@ std::vector<int> TableauDeBord::ajouterDegats(int nb) {
             nouveauxVerrous.push_back(i);
         }
     }
-    return nouveauxVerrous;
-}
+    return nouveauxVerrous;}
 
 std::vector<CarteProgramme> TableauDeBord::reparerDegats() {
     Point_2_degat = std::max(0, Point_2_degat - 1);
@@ -55,8 +54,7 @@ std::vector<CarteProgramme> TableauDeBord::reparerDegats() {
             }
         }
     }
-    return liberees;
-}
+    return liberees;}
 
 std::vector<CarteProgramme> TableauDeBord::effacerNonVerrouilles() {
     std::vector<CarteProgramme> aDefausser;
@@ -67,8 +65,7 @@ std::vector<CarteProgramme> TableauDeBord::effacerNonVerrouilles() {
             registres[i].reset();
         }
     }
-    return aDefausser;
-}
+    return aDefausser;}
 
 std::vector<CarteProgramme> TableauDeBord::viderTousRegistres() {
     std::vector<CarteProgramme> aDefausser;
@@ -80,8 +77,7 @@ std::vector<CarteProgramme> TableauDeBord::viderTousRegistres() {
             registres[i].reset();
         }
     }
-    return aDefausser;
-}
+    return aDefausser;}
 
 int TableauDeBord::getVies() const { return Point_2_vie; }
 

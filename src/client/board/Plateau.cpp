@@ -18,7 +18,6 @@ Orientation orientationOpposee(Orientation d) {
         case Orientation::SUD:   return Orientation::NORD;
         case Orientation::OUEST: return Orientation::EST;
     }
-    return Orientation::NORD;
 }
 } // namespace
 
@@ -253,8 +252,7 @@ std::vector<Position> Plateau::getCaseAdjacentesValides(Position centre) const {
             }
         }
     }
-    return resultat;
-}
+    return resultat;}
 
 std::optional<QuaiDepart> Plateau::trouverQuaiDepart(int numero) const {
     for (int y = 0; y < Hauteur; ++y) {

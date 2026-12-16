@@ -48,6 +48,17 @@ namespace {
         const int idx = (static_cast<int>(tapis.orientation) + delta + 4) % 4;
         return static_cast<board::Orientation>(idx);
     }
+bool memePos(board::Position a, board::Position b) {
+    return a.PosX == b.PosX && a.PosY == b.PosY;
+}
+board::Orientation orientationOpposee(board::Orientation d) {
+    switch (d) {
+        case board::Orientation::NORD:  return board::Orientation::SUD;
+        case board::Orientation::EST:   return board::Orientation::OUEST;
+        case board::Orientation::SUD:   return board::Orientation::NORD;
+        case board::Orientation::OUEST: return board::Orientation::EST;
+    }
+}
 } // namespace
 
 bool MouvementPlateau::tenterPoussee(ContexteMoteur& ctx, players::Joueur& joueur, board::Orientation dir) {

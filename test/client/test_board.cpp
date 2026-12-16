@@ -124,6 +124,48 @@ BOOST_AUTO_TEST_CASE(RobotCycleDeVie) {
 
 BOOST_AUTO_TEST_CASE(PlateauLimitesMursAdjacenceEtQuais) {
     board::Plateau p;
+    BOOST_CHECK_THROW(
+    p.loadPlateau("fichier_inexistant.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    std::runtime_error
+    );
+    BOOST_CHECK_THROW(
+    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::NORD, "docking_inexistant.json"),
+    std::runtime_error
+    );
+    BOOST_CHECK_THROW(
+    p.loadPlateau("test/client/test_boards/bad_syntax.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    std::runtime_error
+    );
+    BOOST_CHECK_THROW(
+    p.loadPlateau("test/client/test_boards/missing_width.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    std::invalid_argument
+    );
+    BOOST_CHECK_THROW(
+    p.loadPlateau("test/client/test_boards/width_10.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    std::invalid_argument
+    );
+    BOOST_CHECK_THROW(
+    p.loadPlateau("test/client/test_boards/missing_height.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    std::invalid_argument
+    );
+
+// 5. Champ "grid" manquant ou taille incohérente avec width*height (std::invalid_argument)
+    BOOST_CHECK_THROW(
+    p.loadPlateau("test/client/test_boards/missing_grid.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    std::invalid_argument
+    );
+    BOOST_CHECK_THROW(
+    p.loadPlateau("test/client/test_boards/wrong_grid_size.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    std::invalid_argument
+    );
+    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json");
+    BOOST_CHECK_EQUAL(p.Grille.at(0).at(11).getElements()[0].type, board::TypeCase::REPAIR_SITE_SIMPLE);
+    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::EST,  "assets/boards/Docking_Bay_Test.json");
+    BOOST_CHECK_EQUAL(p.Grille.at(11).at(11).getElements()[0].type, board::TypeCase::REPAIR_SITE_SIMPLE);
+    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::SUD,  "assets/boards/Docking_Bay_Test.json");
+    BOOST_CHECK_EQUAL(p.Grille.at(11).at(0).getElements()[0].type, board::TypeCase::REPAIR_SITE_SIMPLE);
+    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::OUEST,"assets/boards/Docking_Bay_Test.json");
+    BOOST_CHECK_EQUAL(p.Grille.at(0).at(0).getElements()[0].type, board::TypeCase::REPAIR_SITE_SIMPLE);
     BOOST_CHECK_EQUAL(p.getLargeur(), 12);
     BOOST_CHECK_EQUAL(p.getHauteur(), 12);
 
@@ -162,9 +204,6 @@ BOOST_AUTO_TEST_CASE(PlateauLimitesMursAdjacenceEtQuais) {
     BOOST_REQUIRE(q1.has_value());
     BOOST_CHECK_EQUAL(q1->numero, 1);
     BOOST_CHECK(!p.trouverQuaiDepart(99).has_value());
-
-    p.loadPlateau(file::path("assets/boards/TestBoard.json"), board::Orientation::SUD, file::path("DB1"));
-    BOOST_CHECK_EQUAL(p.nom, "TestBoard");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

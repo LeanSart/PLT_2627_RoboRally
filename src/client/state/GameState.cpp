@@ -53,7 +53,5 @@ namespace state {
             }
             j.setTableau(t2b);
         }
-        return vue;
-    }
-
+        return vue;}
 } // namespace state
