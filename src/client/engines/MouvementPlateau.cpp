@@ -16,18 +16,38 @@
 namespace engines {
 
 namespace {
-bool memePos(board::Position a, board::Position b) {
-    return a.PosX == b.PosX && a.PosY == b.PosY;
-}
-board::Orientation orientationOpposee(board::Orientation d) {
-    switch (d) {
-        case board::Orientation::NORD:  return board::Orientation::SUD;
-        case board::Orientation::EST:   return board::Orientation::OUEST;
-        case board::Orientation::SUD:   return board::Orientation::NORD;
-        case board::Orientation::OUEST: return board::Orientation::EST;
+    bool memePos(board::Position a, board::Position b) {
+        return a.PosX == b.PosX && a.PosY == b.PosY;
     }
-    return board::Orientation::NORD;
-}
+
+    board::Orientation orientationOpposee(board::Orientation d) {
+        switch (d) {
+            case board::Orientation::NORD:  return board::Orientation::SUD;
+            case board::Orientation::EST:   return board::Orientation::OUEST;
+            case board::Orientation::SUD:   return board::Orientation::NORD;
+            case board::Orientation::OUEST: return board::Orientation::EST;
+        }
+        return board::Orientation::NORD;
+    }
+
+    board::Orientation directionSortieTapis(const board::ElementCase& tapis) {
+        int delta = 0;
+        switch (tapis.type) {
+            case board::TypeCase::CONV_SIMPLE_RIGHT:
+            case board::TypeCase::CONV_DOUBLE_RIGHT:
+                delta = +1;
+                break;
+            case board::TypeCase::CONV_SIMPLE_LEFT:
+            case board::TypeCase::CONV_DOUBLE_LEFT:
+                delta = -1;
+                break;
+            default:
+                delta = 0;
+                break;
+        }
+        const int idx = (static_cast<int>(tapis.orientation) + delta + 4) % 4;
+        return static_cast<board::Orientation>(idx);
+    }
 } // namespace
 
 bool MouvementPlateau::tenterPoussee(ContexteMoteur& ctx, players::Joueur& joueur, board::Orientation dir) {
@@ -107,8 +127,9 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
         if (gs.joueurs[i].estElimine() || r.estDetruit()) continue;
 
         if (auto tapis = gs.plateau.getCase(posAct[i]).getTapis(); tapis && estTapisActif(tapis->type)) {
-            if (!gs.plateau.passageBloque(posAct[i], tapis->orientation)) {
-                cible[i] = posAct[i].avancer(tapis->orientation);
+            const board::Orientation dirSortie = directionSortieTapis(*tapis);
+            if (!gs.plateau.passageBloque(posAct[i], dirSortie)) {
+                cible[i] = posAct[i].avancer(dirSortie);
                 bouge[i] = true;
             }
         }
@@ -142,7 +163,7 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
 
     for (std::size_t i = 0; i < n; ++i) {
         if (!bouge[i]) continue;
-        board::Orientation dirMouv = gs.plateau.getCase(posAct[i]).getTapis()->orientation;
+        const board::Orientation dirMouv = directionSortieTapis(*gs.plateau.getCase(posAct[i]).getTapis());
         auto r = gs.joueurs[i].getRobot();
         r.setPosition(cible[i]);
         gs.joueurs[i].setRobot(r);
