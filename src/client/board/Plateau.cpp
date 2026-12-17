@@ -5,7 +5,7 @@
 #include <memory>
 #include "../../../extern/jsoncpp-1.8.0/json/json.h"
 
-constexpr int COUNT_ORIENTATION = 3;
+constexpr int COUNT_ORIENTATION = 4;
 
 namespace board {
 
@@ -159,8 +159,8 @@ void Plateau::loadPlateau(file::path BoardPath, Orientation orientation_plateau,
                 orientation_case = Orientation::NORD;
             }
 
-            if (row < 14){ //Tourner uniquement le plateau et pas la docking_bay
-                current_cell.ajouterElement(Type_Case,static_cast<board::Orientation>((static_cast<int>(orientation_case) + static_cast<int>(orientation_plateau) % COUNT_ORIENTATION)));
+            if (row < 12){ //Tourner uniquement le plateau et pas la docking_bay
+                current_cell.ajouterElement(Type_Case,static_cast<board::Orientation>((static_cast<int>(orientation_case) + static_cast<int>(orientation_plateau)) % COUNT_ORIENTATION));
             }else{
                 current_cell.ajouterElement(Type_Case,orientation_case);
             }
@@ -168,6 +168,31 @@ void Plateau::loadPlateau(file::path BoardPath, Orientation orientation_plateau,
         Grille[row][col] = current_cell; 
         if(col == (Largeur-1)){col = 0;row++;} else{col++;}
         if(row == (Hauteur)) {break;}
+    }
+
+    if (BoardDataJson.isMember("flags")){
+        int id_drapeau = 1;
+        for (const auto& f : BoardDataJson["flags"]) {
+            if (!f.isArray() || f.size() < 2) continue;
+            int x_drapeau = f[0].asInt() - 1;
+            int y_drapeau = f[1].asInt() - 1;
+            switch (orientation_plateau) {
+            case board::Orientation::NORD :
+                Drapeaux.push_back(board::Drapeau(id_drapeau++,board::Position{x_drapeau, y_drapeau}));
+                break;
+            case board::Orientation::EST :
+                Drapeaux.push_back(board::Drapeau(id_drapeau++,board::Position{Largeur - 1 - y_drapeau, x_drapeau}));
+                break;
+            case board::Orientation::SUD :
+                Drapeaux.push_back(board::Drapeau(id_drapeau++,board::Position{Largeur - 1 - x_drapeau, Largeur - 1 - y_drapeau}));
+                break;
+            case board::Orientation::OUEST :
+                Drapeaux.push_back(board::Drapeau(id_drapeau++,board::Position{y_drapeau, Largeur - 1 - x_drapeau}));
+                break;
+            }
+        }
+    } else {
+        throw std::invalid_argument("Le champ 'flag' est introuvable.");
     }
     return;
 }

@@ -205,7 +205,7 @@ BOOST_AUTO_TEST_CASE(GameEngineTourCompletEtErreurs) {
         makeJoueur(2, {1, 11}, board::Orientation::NORD, 3)
     };
 
-    engines::GameEngine engine(plateau, drapeaux, joueurs);
+    engines::GameEngine engine(plateau, joueurs);
     engine.demarrerNouveauTour();
     BOOST_REQUIRE(engine.getGameState().etatTour == state::EtatTour::PROGRAMMATION);
     BOOST_CHECK(engine.estEnAttenteActionJoueur());
@@ -243,7 +243,7 @@ BOOST_AUTO_TEST_CASE(GameEngineDrapeauxVictoireRespawnEtMaintienHorsTension) {
     // 1. Test deterministe : drapeaux dans l'ordre jusqu'a VICTOIRE + reparation + respawn
     state::GameState gs;
     gs.plateau.Grille[4][4].ajouterElement(board::TypeCase::REPAIR_SITE_SIMPLE, board::Orientation::NORD);
-    gs.drapeaux = {{1, {2, 2}}, {2, {2, 2}}};
+    gs.plateau.Drapeaux = {{1, {2, 2}}, {2, {2, 2}}};
     gs.etatTour = state::EtatTour::EXECUTION_PHASES;
     gs.phaseCourante = 5;
     gs.etatPhase = state::EtatPhase::ETAPE_E_ENREGISTREMENT;
@@ -301,7 +301,7 @@ BOOST_AUTO_TEST_CASE(GameEngineDrapeauxVictoireRespawnEtMaintienHorsTension) {
 
     // 2. Victoire en touchant les drapeaux 1 puis 2
     state::GameState gsWin;
-    gsWin.drapeaux = {{1, {1, 1}}, {2, {1, 1}}};
+    gsWin.plateau.Drapeaux = {{1, {1, 1}}, {2, {1, 1}}};
     gsWin.etatTour = state::EtatTour::EXECUTION_PHASES;
     gsWin.phaseCourante = 1;
     gsWin.etatPhase = state::EtatPhase::ETAPE_E_ENREGISTREMENT;

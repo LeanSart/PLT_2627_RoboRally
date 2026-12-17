@@ -475,7 +475,7 @@ namespace engines {
         const float cell_size = computeCellSize(plateau);
         renderPlateau(plateau, cell_size);
         renderLasers(window, state, cell_size);
-        std::vector<board::Drapeau> drapeaux = engine.getGameState().drapeaux;
+        std::vector<board::Drapeau> drapeaux = engine.getGameState().plateau.Drapeaux;
         for (auto& d : drapeaux) {
             renderDrapeau(d, cell_size);
         }

@@ -242,35 +242,12 @@ bool etatFromJson(const Json::Value& e,
     }
     return true;
 }
- 
-// Les drapeaux sont définis dans le fichier plateau ("flags": [[x, y], ...], coordonnées en base 1,
-// l'id du drapeau est son rang dans la liste).
-std::vector<board::Drapeau> chargerDrapeaux(const std::string& plateauName) {
-    std::vector<board::Drapeau> res;
-    std::ifstream ifs("assets/boards/" + plateauName + ".json");
-    if (!ifs.is_open()) return res;
- 
-    Json::Value root;
-    Json::CharReaderBuilder builder;
-    std::string errs;
-    if (!Json::parseFromStream(builder, ifs, &root, &errs)) return res;
- 
-    int id = 1;
-    for (const auto& f : root["flags"]) {
-        if (!f.isArray() || f.size() < 2) continue;
-        board::Drapeau d = board::Drapeau(id++,board::Position{f[0].asInt() - 1, f[1].asInt() - 1});
-        res.push_back(d);
-    }
-    return res;
-}
 } // namespace
 
 GameEngine::GameEngine(board::Plateau plateau,
-                       std::vector<board::Drapeau> drapeaux,
                        std::vector<players::Joueur> joueurs)
     : lasersDejaTiresCettePhase(false) {
     state.plateau = std::move(plateau);
-    state.drapeaux = std::move(drapeaux);
     state.joueurs = std::move(joueurs);
     state.etatTour = state::EtatTour::DISTRIBUTION;
     state.etatPhase = state::EtatPhase::ETAPE_A_REVELATION;
@@ -293,6 +270,7 @@ GameEngine::GameEngine(state::GameState etatInitial)
       lasersDejaTiresCettePhase(false) {
     paquetProgramme.initialiser(creerPaquetParDefaut());
 }
+
 bool GameEngine::save(file::path savePath) {
 Json::Value root(Json::objectValue);
     root["version"] = 1;
@@ -343,7 +321,6 @@ bool GameEngine::load(file::path savePath) {
     bool nouveauLasers = false;
  
     nouvelEtat.plateau.loadPlateau(file::path("assets/boards/" + plateauName + ".json"), orient, file::path("assets/boards/" + dockingBay + ".json"));
-    nouvelEtat.drapeaux = chargerDrapeaux(plateauName);
  
     std::vector<players::CarteProgramme> paquet = creerPaquetParDefaut();
  
@@ -708,7 +685,7 @@ void GameEngine::etapeC_ActiverPlateau() {
 }
 
 void GameEngine::etapeE_Enregistrer() {
-    const int nbDrapeaux = static_cast<int>(state.drapeaux.size());
+    const int nbDrapeaux = static_cast<int>(state.plateau.Drapeaux.size());
     for (auto& j : state.joueurs) {
         auto r = j.getRobot();
         if (j.estElimine() || r.estDetruit()) continue;
@@ -716,7 +693,7 @@ void GameEngine::etapeE_Enregistrer() {
         board::Case_Plateau c = state.plateau.getCase(p);
 
         bool surDrapeau = false;
-        for (const auto& d : state.drapeaux) {
+        for (const auto& d : state.plateau.Drapeaux) {
             if (!memePos(d.pos, p)) continue;
             surDrapeau = true;
             if (d.id == j.getDernierDrapeauTouche() + 1) {
