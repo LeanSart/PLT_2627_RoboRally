@@ -14,9 +14,19 @@
 namespace engines {
 
 namespace {
-bool memePos(board::Position a, board::Position b) {
-    return a.PosX == b.PosX && a.PosY == b.PosY;
-}
+    bool memePos(board::Position a, board::Position b) {
+        return a.PosX == b.PosX && a.PosY == b.PosY;
+    }
+
+    board::Orientation orientationOpposee(board::Orientation o) {
+        switch (o) {
+            case board::Orientation::NORD:  return board::Orientation::SUD;
+            case board::Orientation::EST:   return board::Orientation::OUEST;
+            case board::Orientation::SUD:   return board::Orientation::NORD;
+            case board::Orientation::OUEST: return board::Orientation::EST;
+        }
+        return board::Orientation::NORD;
+    }
 } // namespace
 
 void CombatEtDegats::executerTirsLasers(ContexteMoteur& ctx) {
@@ -31,15 +41,16 @@ void CombatEtDegats::executerTirsLasers(ContexteMoteur& ctx) {
             if (auto laser = gs.plateau.getCase(pos).getLaser()) {
                 int puissance = (laser->type == board::TypeCase::LASER_SIMPLE) ? 1
                               : (laser->type == board::TypeCase::LASER_DOUBLE ? 2 : 3);
+                board::Orientation dir = orientationOpposee(laser->orientation);
                 board::Position cur = pos;
                 while (gs.plateau.estDansLimites(cur)) {
                     if (players::Joueur* cible = gs.getRobotEn(cur)) {
                         touches[cible->getId()] += puissance;
-                        ctx.evenements.push_back({TypeEvenement::LASER_TIRE, -1, pos, cur, laser->orientation, puissance});
+                        ctx.evenements.push_back({TypeEvenement::LASER_TIRE, -1, pos, cur, dir, puissance});
                         break;
                     }
-                    if (gs.plateau.passageBloque(cur, laser->orientation)) break;
-                    cur = cur.avancer(laser->orientation);
+                    if (gs.plateau.passageBloque(cur, dir)) break;
+                    cur = cur.avancer(dir);
                 }
             }
         }
