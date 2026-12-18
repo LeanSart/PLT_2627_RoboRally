@@ -199,7 +199,7 @@ BOOST_AUTO_TEST_CASE(CombatLasersMursDegatsHorsTensionEtRespawn) {
 
 BOOST_AUTO_TEST_CASE(GameEngineTourCompletEtErreurs) {
     board::Plateau plateau;
-    std::vector<board::Drapeau> drapeaux{{1, {0, 10}}, {2, {5, 5}}};
+    plateau.Drapeaux = {{1, {0, 10}}, {2, {5, 5}}};
     std::vector<players::Joueur> joueurs{
         makeJoueur(1, {0, 11}, board::Orientation::NORD, 3),
         makeJoueur(2, {1, 11}, board::Orientation::NORD, 3)

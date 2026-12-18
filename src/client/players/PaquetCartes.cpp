@@ -57,6 +57,18 @@ namespace players {
         return defausse.size();
     }
 
+    template <typename T>
+    const std::vector<T>& PaquetCartes<T>::getPioche() const { return pioche; }
+
+    template <typename T>
+    const std::vector<T>& PaquetCartes<T>::getDefausse() const { return defausse; }
+
+    template <typename T>
+    void PaquetCartes<T>::setCartes(std::vector<T> nouvellePioche, std::vector<T> nouvelleDefausse) {
+        pioche = std::move(nouvellePioche);
+        defausse = std::move(nouvelleDefausse);
+    }
+
     // Instanciation explicite pour que ld trouve PaquetCartes<CarteProgramme>
     template class PaquetCartes<CarteProgramme>;
 
