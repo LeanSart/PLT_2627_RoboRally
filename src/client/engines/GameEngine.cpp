@@ -83,8 +83,15 @@ bool GameEngine::load(file::path savePath) {
 }
 
 void GameEngine::autoSave() {
-    if (!savePath_.string().empty()) {
-        save(savePath_);
+    if (!savePath_.string().empty() && save(savePath_)) {
+        evenements.push_back({
+            TypeEvenement::PARTIE_SAUVEGARDEE,
+            -1,
+            {0, 0},
+            {0, 0},
+            board::Orientation::NORD,
+            0
+        });
     }
 }
 

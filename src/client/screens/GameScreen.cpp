@@ -155,7 +155,22 @@ namespace screens {
     }
  
     bool contient(const sf::FloatRect& r, float x, float y) { return r.contains(x, y); }
+
+    std::string nomOrientation(board::Orientation o) {
+        switch (o) {
+            case board::Orientation::NORD:  return "Nord";
+            case board::Orientation::EST:   return "Est";
+            case board::Orientation::SUD:   return "Sud";
+            case board::Orientation::OUEST: return "Ouest";
+        }
+        return "?";
     }
+
+        std::string strPos(board::Position p) {
+        return "(" + std::to_string(p.PosX) + "," + std::to_string(p.PosY) + ")";
+    }
+
+}
 
     GameScreen::GameScreen(engines::AppContext& context) : Screen(context) {}
 
@@ -335,29 +350,73 @@ namespace screens {
     // ------------------------------------------------------------------
     void GameScreen::collecterEvenements() {
         for (const auto& ev : ctx.engine.getEvenements()) {
-            [[maybe_unused]] const auto& [type, idJoueur, depart, arrivee, dir, valeur] = ev;
-            const std::string nom = nomJoueur(idJoueur);
+            const auto& [type, idJoueur, depart, arrivee, dir, valeur] = ev;
+            const std::string nom = (idJoueur == -1) ? "Plateau" : nomJoueur(idJoueur);
             std::string msg;
+
             switch (type) {
                 case engines::TypeEvenement::CARTE_REVELEE:
-                    msg = nom + " revele une carte (vitesse " + std::to_string(valeur) + ")"; break;
-                case engines::TypeEvenement::DRAPEAU_TOUCHE:
-                    msg = nom + " touche le drapeau " + std::to_string(valeur); break;
-                case engines::TypeEvenement::VICTOIRE:
-                    msg = nom + " remporte la partie !"; break;
-                case engines::TypeEvenement::ARCHIVE_MAJ:
-                    msg = nom + " met a jour sa sauvegarde"; break;
-                case engines::TypeEvenement::ROBOT_REPARE:
-                    msg = nom + " repare son robot"; break;
+                    msg = nom + " revele une carte (vit. " + std::to_string(valeur) + ")";
+                    break;
+                case engines::TypeEvenement::ROBOT_DEPLACE:
+                    msg = nom + " se deplace " + strPos(depart) + " -> " + strPos(arrivee);
+                    break;
+                case engines::TypeEvenement::ROBOT_PIVOTE:
+                    msg = nom + " pivote (" + nomOrientation(dir) + ")";
+                    break;
+                case engines::TypeEvenement::ROBOT_POUSSE:
+                    msg = nom + " est pousse -> " + strPos(arrivee);
+                    break;
+                case engines::TypeEvenement::LASER_TIRE:
+                    msg = nom + " tire un laser " + strPos(depart) + " -> " + strPos(arrivee);
+                    break;
+                case engines::TypeEvenement::DEGAT_RECU:
+                    msg = nom + " recoit " + std::to_string(valeur) + " degat(s)";
+                    break;
+                case engines::TypeEvenement::REGISTRE_VERROUILLE:
+                    msg = nom + " : registre " + std::to_string(valeur) + " verrouille !";
+                    break;
+                case engines::TypeEvenement::ROBOT_DETRUIT:
+                    msg = nom + " est detruit ! (vies : " + std::to_string(valeur) + ")";
+                    break;
                 case engines::TypeEvenement::ROBOT_REAPPARU:
-                    msg = nom + " reapparait"; break;
+                    msg = nom + " reapparait en " + strPos(arrivee) + " (" + nomOrientation(dir) + ")";
+                    break;
+                case engines::TypeEvenement::DRAPEAU_TOUCHE:
+                    msg = nom + " touche le drapeau " + std::to_string(valeur);
+                    break;
+                case engines::TypeEvenement::ARCHIVE_MAJ:
+                    msg = nom + " met a jour son archive " + strPos(arrivee);
+                    break;
+                case engines::TypeEvenement::ROBOT_REPARE:
+                    msg = nom + " repare " + std::to_string(valeur) + " degat(s)";
+                    break;
+                case engines::TypeEvenement::EQUIPEMENT_PIOCHE:
+                    msg = nom + " pioche l'equipement #" + std::to_string(valeur);
+                    break;
+                case engines::TypeEvenement::EQUIPEMENT_DEFAUSSE:
+                    msg = nom + " defausse l'equipement #" + std::to_string(valeur);
+                    break;
                 case engines::TypeEvenement::HORS_TENSION_ACTIVE:
-                    msg = nom + " est hors tension"; break;
-                default:
-                    msg = nom + " : evenement" + std::to_string(static_cast<int>(type)); break;
+                    msg = nom + " est hors tension";
+                    break;
+                case engines::TypeEvenement::VICTOIRE:
+                    msg = nom + " remporte la partie !";
+                    break;
+                case engines::TypeEvenement::PARTIE_SAUVEGARDEE:
+                    msg = "Sauvegarde automatique effectuee";
+                    break;
             }
-            journal_.push_back(msg);
-            while (journal_.size() > MAX_JOURNAL) journal_.pop_front();
+
+            if (!msg.empty()) {
+                // Evite d'empiler plusieurs "Sauvegarde automatique effectuee" a la suite
+                if (type == engines::TypeEvenement::PARTIE_SAUVEGARDEE &&
+                    !journal_.empty() && journal_.back() == msg) {
+                    continue;
+                }
+                journal_.push_back(msg);
+                while (journal_.size() > MAX_JOURNAL) journal_.pop_front();
+            }
         }
         ctx.engine.viderEvenements();
     }
