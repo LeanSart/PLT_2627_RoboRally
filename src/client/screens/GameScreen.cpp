@@ -41,6 +41,14 @@ namespace screens {
     constexpr float HAND_W      = HAND_RIGHT - HAND_LEFT;
     constexpr float HAND_H      = HAND_BOTTOM - HAND_TOP;
 
+    //Maximas de vitesse pour chaque type de cartes
+    constexpr int MAX_SPEED_U_TURN  = 60 ; 
+    constexpr int MAX_SPEED_ROTATE  = 420; 
+    constexpr int MAX_SPEED_BACK_UP = 480; 
+    constexpr int MAX_SPEED_MOVE_1  = 660; 
+    constexpr int MAX_SPEED_MOVE_2  = 780; 
+    constexpr int MAX_SPEED_MOVE_3  = 840;
+
     int trouverProchainJoueurHumain(const state::GameState& st) {
         if (st.etatTour != state::EtatTour::PROGRAMMATION) return -1;
         for (const auto& j : st.joueurs) {
@@ -356,7 +364,27 @@ namespace screens {
 
             switch (type) {
                 case engines::TypeEvenement::CARTE_REVELEE:
-                    msg = nom + " revele une carte (vit. " + std::to_string(valeur) + ")";
+                    msg = nom + " revele la carte : ";
+                    if (valeur <= MAX_SPEED_U_TURN) {
+                        msg += "Demi-tour ";
+                    } else if (valeur <= MAX_SPEED_ROTATE) {
+                        if ((valeur / 10) % 2 == 0) { // Si dizaine de la vitesse paire => Rotation vers la droite sinon rotation vers la gauche
+                            msg += "Tourne a droite ";
+                        } else {
+                            msg += "Tourne a gauche ";
+                        }
+                    } else if (valeur <= MAX_SPEED_BACK_UP) {
+                        msg += "Recule de 1 case ";
+                    } else if (valeur <= MAX_SPEED_MOVE_1) {
+                        msg += "Avance de 1 case ";
+                    } else if (valeur <= MAX_SPEED_MOVE_2) {
+                        msg += "Avance de 2 cases ";
+                    } else if (valeur <= MAX_SPEED_MOVE_3) {
+                        msg += "Avance de 3 cases ";
+                    } else {
+                        msg += " ? ";
+                    }
+                    msg += "(vitesse : " + std::to_string(valeur) + ")"; 
                     break;
                 case engines::TypeEvenement::ROBOT_DEPLACE:
                     msg = nom + " se deplace " + strPos(depart) + " -> " + strPos(arrivee);
@@ -603,8 +631,6 @@ namespace screens {
             if (estTop) {
                 const sf::FloatRect htRect = rectBoutonHorsTension();
                 drawHorsTensionIcon(w, ctx.render, htRect, htActif, enProg);
-                drawText(w, "Hors-tension", htRect.left + 4.f, htRect.top + htRect.height + 4.f,
-                         12, htActif ? sf::Color(255, 180, 40) : GRIS);
             } else {
                 const sf::FloatRect htRect{p.left + p.width - 44.f - 12.f, p.top + 8.f, 44.f, 44.f};
                 drawHorsTensionIcon(w, ctx.render, htRect, htActif, false);
@@ -753,6 +779,6 @@ namespace screens {
     }
     
     std::string GameScreen::backgroundPath() const {
-    return "assets/background/Title.jpg";
+    return "assets/background/Game.png";
     }
 }

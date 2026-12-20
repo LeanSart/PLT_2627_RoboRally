@@ -279,11 +279,6 @@ namespace engines {
             if (!font.loadFromFile(fontPath))
                 throw std::runtime_error(std::string("Impossible de charger la police : ") + fontPath);
             
-            sf::Text debugText;
-            debugText.setFont(font);
-            debugText.setCharacterSize(16);
-            debugText.setFillColor(sf::Color::Red);
-            debugText.setPosition(10.f, 20.f);
 
             GameEngine engine(state::GameState{});
             AppContext ctx{window, font, *this, engine};
@@ -303,14 +298,6 @@ namespace engines {
 
                 screens.update(clock.restart().asSeconds());
                 screens.draw(window);
-
-                        // Position pixel dans la fenêtre
-                sf::Vector2i pixelPos = sf::Mouse::getPosition(window);
-                // 3. Mettre à jour le texte de debug
-                debugText.setString(
-                    "Souris (Fenetre): " + std::to_string(pixelPos.x) + ", " + std::to_string(pixelPos.y) + "\n"
-                );
-                window.draw(debugText);
 
                 window.display();
                 screens.applyTransition(); // changement d'ecran applique en fin de frame
@@ -483,7 +470,7 @@ namespace engines {
         for(auto& j : joueurs){
             renderRobot(j.getRobot(), cell_size);
             renderArchive(j.getRobot(), cell_size);
-            renderTableau_2_bord(j.getTableau()); //A modifier selon GameState
+            //renderTableau_2_bord(j.getTableau()); //A modifier selon GameState
         }
     }
 } // namespace engines

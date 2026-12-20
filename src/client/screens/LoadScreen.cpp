@@ -254,6 +254,6 @@ void LoadScreen::draw(sf::RenderWindow& window) {
 }
 
 std::string LoadScreen::backgroundPath() const {
-    return "assets/background/Conf.jpg";
+    return "assets/background/Conf.png";
 }
 }

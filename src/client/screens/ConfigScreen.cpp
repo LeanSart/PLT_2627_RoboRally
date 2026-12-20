@@ -353,6 +353,6 @@ void ConfigScreen::launchNewGame() {
     }
  
     std::string ConfigScreen::backgroundPath() const {
-        return "assets/background/Conf.jpg";
+        return "assets/background/Conf.png";
     }
 }
