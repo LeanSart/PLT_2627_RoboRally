@@ -146,12 +146,6 @@ namespace engines {
             return image;
         }
 
-        // Chemin de l'icone de degats numero 'i' (0 = rouge, puis jaunes, puis blanches)
-        std::string damageIconPath(int i, int activeCount) {
-            if (i >= activeCount) return "assets/dashboard/warning/white.png";
-            return i == 0 ? "assets/dashboard/warning/red.png" : "assets/dashboard/warning/yellow.png";
-        }
-
         void fitSpriteContain(sf::Sprite& sprite, float size) {
             const sf::FloatRect b = sprite.getLocalBounds();
             if (b.width <= 0.f || b.height <= 0.f) return;
@@ -184,7 +178,7 @@ namespace engines {
     }
 
     void RenderEngine::renderArchive(const board::Robot& robot, float cell_size) {
-        sf::Sprite arc = renderSprite("assets/archive/red.png"); //A modifier
+        sf::Sprite arc = renderSprite("assets/archive/Archive" + std::to_string(robot.getIdJoueur()) + ".png");
         fitSpriteContain(arc, cell_size);
         arc.setPosition(BOARD_ORIGIN.x + robot.getArchive().PosX * cell_size + cell_size / 2.f, BOARD_ORIGIN.y + robot.getArchive().PosY * cell_size + cell_size / 2.f);
         window.draw(arc);
@@ -195,42 +189,6 @@ namespace engines {
         fitSpriteContain(flg, cell_size);
         flg.setPosition(BOARD_ORIGIN.x + flag.pos.PosX * cell_size + cell_size / 2.f, BOARD_ORIGIN.y + flag.pos.PosY * cell_size + cell_size / 2.f);
         window.draw(flg);
-    }
-
-    void RenderEngine::renderTableau_2_bord(const players::TableauDeBord& t2b) {
-        // Points de degats : 10 icones (rouge, jaunes, puis blanches)
-        const int activeDamage = MAX_DAMAGE - t2b.getDegats();
-        if (activeDamage >= 0 && activeDamage <= MAX_DAMAGE) {
-            float posX = DASH_X;
-            for (int i = 0; i < MAX_DAMAGE; ++i) {
-                sf::Sprite icon = renderSprite(damageIconPath(i, activeDamage));
-                fitSprite(icon, WARN_SIZE);
-                icon.setPosition(posX + WARN_SIZE / 2.f, DASH_TOP + WARN_OFFSET_Y + WARN_SIZE / 2.f);
-                window.draw(icon);
-                posX += WARN_SIZE + WARN_GAP;
-            }
-        }
-
-        // Hors-tension
-        sf::Sprite hors = renderSprite(
-            t2b.horsTensionActif
-                ? "assets/dashboard/hors-tension/activate.jpg"
-                : "assets/dashboard/hors-tension/desactivate.jpg"
-        );
-        fitSpriteWidth(hors, HT_WIDTH);
-        hors.setPosition(DASH_X, DASH_TOP);
-        window.draw(hors);
-
-        // Points de vie
-        const int lives = t2b.getVies();
-        if (lives >= 0 && lives <= MAX_LIVES) {
-            sf::Sprite life = renderSprite("assets/dashboard/lifepoints/" + std::to_string(lives) + "lives.png");
-            fitSpriteWidth(life, LIFE_WIDTH);
-            life.setPosition(DASH_X + LIFE_OFFSET_X, DASH_TOP + LIFE_OFFSET_Y);
-            window.draw(life);
-        }
-
-        //main
     }
 
     void RenderEngine::renderRobot(const board::Robot& robot, float cell_size) {
