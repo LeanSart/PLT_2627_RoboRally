@@ -1,7 +1,3 @@
-//
-// Created by npolo on 29/11/2026.
-//
-
 #include "Joueur.h"
 
 namespace players {
@@ -17,6 +13,36 @@ namespace players {
           aReponduMaintienHorsTension(false),
           aDeclareHorsTension(false),
           enAttenteRespawn(false) {}
+
+    Joueur::~Joueur() = default;
+
+    std::shared_ptr<Joueur> Joueur::clone() const {
+        return std::make_shared<Joueur>(*this);
+    }
+
+    bool Joueur::estIA() const {
+        return false;
+    }
+
+    std::array<int, 5> Joueur::choisirProgrammation(const board::Plateau& /*plateau*/) const {
+        std::array<int, 5> indices{-1, -1, -1, -1, -1};
+        int curseur = 0;
+        const int n = static_cast<int>(mainCartes.size());
+        for (int p = 0; p < 5; ++p) {
+            if (!tableau.estVerrouille(p) && curseur < n) {
+                indices[p] = curseur++;
+            }
+        }
+        return indices;
+    }
+
+    bool Joueur::choisirHorsTension() const {
+        return false;
+    }
+
+    bool Joueur::choisirMaintienHorsTension() const {
+        return false;
+    }
 
     bool Joueur::estElimine() const { return tableau.estElimine(); }
     bool Joueur::peutProgrammer() const { return !estElimine() && !tableau.horsTensionActif; }
@@ -36,7 +62,5 @@ namespace players {
     void Joueur::setTableau(TableauDeBord tableau) { this->tableau = tableau; }
     void Joueur::setMain(std::vector<CarteProgramme> mainCarte) { this->mainCartes = std::move(mainCarte); }
     void Joueur::setDernierDrapeauTouche(int dernierDrapeauTouche) { this->dernierDrapeauTouche = dernierDrapeauTouche; }
-    bool Joueur::estIA () const { return estIA_; };
-
 
 } // namespace players

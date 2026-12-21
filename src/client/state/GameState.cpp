@@ -1,7 +1,3 @@
-//
-// Created by npolo on 29/11/2026.
-//
-
 #include "GameState.h"
 
 namespace state {
@@ -13,19 +9,18 @@ namespace state {
     } // namespace
 
     players::Joueur* GameState::trouverJoueur(int idJoueur) const {
-        auto& joueursMut = const_cast<std::vector<players::Joueur>&>(joueurs);
-        for (auto& j : joueursMut) {
-            if (j.getId() == idJoueur) return &j;
+        for (const auto& j : joueurs) {
+            if (j && j->getId() == idJoueur) return j.get();
         }
         return nullptr;
     }
 
     players::Joueur* GameState::getRobotEn(board::Position p) const {
-        auto& joueursMut = const_cast<std::vector<players::Joueur>&>(joueurs);
-        for (auto& j : joueursMut) {
-            auto r = j.getRobot();
-            if (!j.estElimine() && !r.estDetruit() && memePos(r.getPosition(), p)) {
-                return &j;
+        for (const auto& j : joueurs) {
+            if (!j) continue;
+            auto r = j->getRobot();
+            if (!j->estElimine() && !r.estDetruit() && memePos(r.getPosition(), p)) {
+                return j.get();
             }
         }
         return nullptr;
@@ -35,11 +30,13 @@ namespace state {
         GameState vue = *this;
 
         for (auto& j : vue.joueurs) {
-            if (j.getId() == idJoueur) continue;
+            if (!j) continue;
+            j = j->clone();
+            if (j->getId() == idJoueur) continue;
 
-            j.setMain({});
+            j->setMain({});
 
-            auto t2b = j.getTableau();
+            auto t2b = j->getTableau();
             for (int i = 0; i < 5; ++i) {
                 const auto& reg = t2b.getRegistre(i);
                 if (reg.has_value() && !t2b.estRevele(i) && !t2b.estVerrouille(i)) {
@@ -51,7 +48,9 @@ namespace state {
                     t2b.poserCarte(i, dosCarte);
                 }
             }
-            j.setTableau(t2b);
+            j->setTableau(t2b);
         }
-        return vue;}
+        return vue;
+    }
+
 } // namespace state

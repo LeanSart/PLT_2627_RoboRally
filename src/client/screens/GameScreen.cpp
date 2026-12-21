@@ -52,8 +52,8 @@ namespace screens {
     int trouverProchainJoueurHumain(const state::GameState& st) {
         if (st.etatTour != state::EtatTour::PROGRAMMATION) return -1;
         for (const auto& j : st.joueurs) {
-            if (!j.estIA() && j.peutProgrammer() && !j.aValideProgrammation) {
-                return j.getId();
+            if (!j->estIA() && j->peutProgrammer() && !j->aValideProgrammation) {
+                return j->getId();
             }
         }
         return -1;
@@ -190,6 +190,14 @@ namespace screens {
             journal_.clear();
             stepTimer_ = 0.f;
             localId_ = trouverProchainJoueurHumain(ctx.engine.getGameState());
+            if (joueurLocal() == nullptr) {
+                for (const auto& j : ctx.engine.getGameState().joueurs) {
+                    if (j && !j->estIA()) {
+                        localId_ = j->getId();
+                        break;
+                    }
+                }
+            }
             ready = true;
         } catch (const std::exception& e) {
             std::cerr << "[Erreur] Impossible de demarrer la partie : " << e.what() << std::endl;
@@ -202,13 +210,13 @@ namespace screens {
     // ------------------------------------------------------------------
     const players::Joueur* GameScreen::joueurLocal() const {
         for (const auto& j : ctx.engine.getGameState().joueurs)
-            if (j.getId() == localId_) return &j;
+            if (j && j->getId() == localId_) return j.get();
         return nullptr;
     }
- 
+
     std::string GameScreen::nomJoueur(int id) const {
         for (const auto& j : ctx.engine.getGameState().joueurs)
-            if (j.getId() == id) return j.getName();
+            if (j && j->getId() == id) return j->getName();
         return "Joueur " + std::to_string(id);
     }
  
@@ -451,37 +459,37 @@ namespace screens {
  
     // Décisions automatiques : IA/bots, hors tension, respawn
     void GameScreen::gererActionsAutomatiques() {
-        const auto etat = ctx.engine.getGameState().etatTour;
- 
-        // On copie les ids car les appels au moteur modifient l'état
-        std::vector<int> ids;
-        for (const auto& j : ctx.engine.getGameState().joueurs) ids.push_back(j.getId());
- 
+        const auto& st = ctx.engine.getGameState();
+        const auto etat = st.etatTour;
+
+        std::vector<std::shared_ptr<players::Joueur>> joueursCopy = st.joueurs;
+
         if (etat == state::EtatTour::PROGRAMMATION) {
-            for (const auto& j : ctx.engine.getGameState().joueurs){
-                if (j.estIA()) {ctx.engine.completerProgrammationAleatoire(j.getId());}
+            for (const auto& j : joueursCopy) {
+                if (!j || !j->peutProgrammer() || j->aValideProgrammation) continue;
+                if (j->estIA()) {
+                    ctx.engine.soumettreProgrammation(j->getId(), j->choisirProgrammation(st.plateau));
+                }
             }
         } else if (etat == state::EtatTour::DECLARATION_HORS_TENSION) {
-            auto& demandes = horsTensionDemandes(this);
-            for (int id : ids) {
-                const bool actif = demandes.count(id) > 0;
-                ctx.engine.declarerHorsTension(id, actif);
-                demandes.erase(id);
+            for (const auto& j : joueursCopy) {
+                if (!j || !j->peutProgrammer() || j->aDeclareHorsTension) continue;
+                ctx.engine.declarerHorsTension(j->getId(), j->estIA() ? j->choisirHorsTension() : false);
             }
         } else if (etat == state::EtatTour::MAINTIEN_HORS_TENSION) {
-            for (int id : ids) ctx.engine.repondreMaintienHorsTension(id, false);
+            for (const auto& j : joueursCopy) {
+                if (!j || j->estElimine() || j->aReponduMaintienHorsTension) continue;
+                ctx.engine.repondreMaintienHorsTension(j->getId(), j->estIA() ? j->choisirMaintienHorsTension() : false);
+            }
         } else if (etat == state::EtatTour::PREPARATION_FIN_TOUR) {
-            // Respawn automatique, dans l'ordre de destruction
-            for (int id : ctx.engine.getGameState().ordreDestructionTour) {
-                const players::Joueur* j = nullptr;
-                for (const auto& cand : ctx.engine.getGameState().joueurs)
-                    if (cand.getId() == id) { j = &cand; break; }
+            for (int id : st.ordreDestructionTour) {
+                const players::Joueur* j = st.trouverJoueur(id);
                 if (!j || !j->enAttenteRespawn) continue;
                 auto pos = ctx.engine.getPositionsRespawnValides(id);
                 if (pos.empty()) continue;
-                auto dirs = ctx.engine.getDirectionsRespawnValides(id, pos.front()); //Laisser le joueur choisir son orietation de respawn
+                auto dirs = ctx.engine.getDirectionsRespawnValides(id, pos.front());
                 if (dirs.empty()) continue;
-                ctx.engine.choisirRespawn(id, pos.front(), dirs.front(), j->getTableau().horsTensionAnnonce);
+                ctx.engine.choisirRespawn(id, pos.front(), dirs.front(), false);
             }
         }
     }
@@ -587,14 +595,15 @@ namespace screens {
         if (joueurs.empty()) return;
 
         const bool enProg = programmationLocaleEnCours();
-        const int topId = enProg ? localId_ : joueurs.front().getId();
+        const int topId = enProg ? localId_ : joueurs.front()->getId();
         const auto& demandesHT = horsTensionDemandes(this);
         int rangAdverse = 1;
 
         for (const auto& j : joueurs) {
-            const bool estTop = (j.getId() == topId);
+            if (!j || j->getId() == localId_) continue;
+            const bool estTop = (j->getId() == topId);
             const sf::FloatRect p = rectPanneauAdverse(estTop ? 0 : rangAdverse++);
-            const auto t = j.getTableau();
+            const auto t = j->getTableau();
  
             sf::RectangleShape fond({p.width, p.height});
             fond.setPosition(p.left, p.top);
@@ -606,17 +615,17 @@ namespace screens {
             const float padX = estTop ? 16.f : 12.f;
             const unsigned titleSize = estTop ? 18 : 16;
             const unsigned infoSize  = estTop ? 15 : 14;
-            const int idRobot = j.getRobot().getIdJoueur() > 0 ? j.getRobot().getIdJoueur() : j.getId();
+            const int idRobot = j->getRobot().getIdJoueur() > 0 ? j->getRobot().getIdJoueur() : j->getId();
 
             sf::Text nomText;
             nomText.setFont(ctx.font);
-            nomText.setString(j.getName());
+            nomText.setString(j->getName());
             nomText.setCharacterSize(titleSize);
             nomText.setFillColor(couleurJoueur(idRobot));
             nomText.setPosition(p.left + padX, p.top + 8.f);
             w.draw(nomText);
 
-            if (j.estElimine()) {
+            if (j->estElimine()) {
                 drawText(w, "  [ELIMINE]", p.left + padX + nomText.getLocalBounds().width,
                          p.top + 8.f, titleSize, sf::Color(255, 120, 120));
             } else if (t.horsTensionActif) {
@@ -627,7 +636,7 @@ namespace screens {
             drawText(w, "Vies : " + std::to_string(t.getVies()) + "   Degats : " + std::to_string(t.getDegats()),
                      p.left + padX, p.top + (estTop ? 34.f : 32.f), infoSize, GRIS);
 
-            const bool htActif = t.horsTensionActif || t.horsTensionAnnonce || demandesHT.count(j.getId()) > 0;
+            const bool htActif = t.horsTensionActif || t.horsTensionAnnonce || demandesHT.count(j->getId()) > 0;
             if (estTop) {
                 const sf::FloatRect htRect = rectBoutonHorsTension();
                 drawHorsTensionIcon(w, ctx.render, htRect, htActif, enProg);
@@ -637,7 +646,7 @@ namespace screens {
             }
 
             if (estTop && enProg) {
-                const auto main = j.getMain();
+                const auto main = j->getMain();
                 for (int i = 0; i < 5; ++i) {
                     const sf::FloatRect r = rectRegistre(i);
                     sf::RectangleShape slot({r.width, r.height});

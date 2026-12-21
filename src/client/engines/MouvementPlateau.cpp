@@ -121,10 +121,10 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
     std::vector<bool> bouge(n, false);
 
     for (std::size_t i = 0; i < n; ++i) {
-        auto r = gs.joueurs[i].getRobot();
+        auto r = gs.joueurs[i]->getRobot();
         posAct[i] = r.getPosition();
         cible[i] = posAct[i];
-        if (gs.joueurs[i].estElimine() || r.estDetruit()) continue;
+        if (gs.joueurs[i]->estElimine() || r.estDetruit()) continue;
 
         if (auto tapis = gs.plateau.getCase(posAct[i]).getTapis(); tapis && estTapisActif(tapis->type)) {
             const board::Orientation dirSortie = directionSortieTapis(*tapis);
@@ -151,7 +151,7 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
         for (std::size_t i = 0; i < n; ++i) {
             if (!bouge[i]) continue;
             for (std::size_t j = 0; j < n; ++j) {
-                if (i == j || gs.joueurs[j].estElimine() || gs.joueurs[j].getRobot().estDetruit()) continue;
+                if (i == j || !gs.joueurs[j] || gs.joueurs[j]->estElimine() || gs.joueurs[j]->getRobot().estDetruit()) continue;
                 if (memePos(cible[i], posAct[j]) && (!bouge[j] || memePos(cible[j], posAct[i]))) {
                     cible[i] = posAct[i]; bouge[i] = false;
                     modifie = true;
@@ -164,13 +164,13 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
     for (std::size_t i = 0; i < n; ++i) {
         if (!bouge[i]) continue;
         const board::Orientation dirMouv = directionSortieTapis(*gs.plateau.getCase(posAct[i]).getTapis());
-        auto r = gs.joueurs[i].getRobot();
+        auto r = gs.joueurs[i]->getRobot();
         r.setPosition(cible[i]);
-        gs.joueurs[i].setRobot(r);
-        ctx.evenements.push_back({TypeEvenement::ROBOT_DEPLACE, gs.joueurs[i].getId(), posAct[i], cible[i], dirMouv, 0});
+        gs.joueurs[i]->setRobot(r);
+        ctx.evenements.push_back({TypeEvenement::ROBOT_DEPLACE, gs.joueurs[i]->getId(), posAct[i], cible[i], dirMouv, 0});
 
         if (!gs.plateau.estDansLimites(cible[i]) || gs.plateau.getCase(cible[i]).estPuits()) {
-            CombatEtDegats::detruireRobot(ctx, gs.joueurs[i]);
+            CombatEtDegats::detruireRobot(ctx, *gs.joueurs[i]);
             continue;
         }
 
@@ -193,8 +193,8 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
             }
             if (rot != 0) {
                 r.tourner(rot);
-                gs.joueurs[i].setRobot(r);
-                ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, gs.joueurs[i].getId(), cible[i], cible[i], r.getDirection(), rot});
+                gs.joueurs[i]->setRobot(r);
+                ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, gs.joueurs[i]->getId(), cible[i], cible[i], r.getDirection(), rot});
             }
         }
     }
@@ -202,23 +202,25 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
 
 void MouvementPlateau::activerRepoussoirs(ContexteMoteur& ctx) {
     for (auto& j : ctx.state.joueurs) {
-        auto r = j.getRobot();
-        if (j.estElimine() || r.estDetruit()) continue;
+        if (!j) continue;
+        auto r = j->getRobot();
+        if (j->estElimine() || r.estDetruit()) continue;
         if (auto rep = ctx.state.plateau.getCase(r.getPosition()).getRepoussoir(ctx.state.phaseCourante)) {
-            tenterPoussee(ctx, j, rep->orientation);
+            tenterPoussee(ctx, *j, rep->orientation);
         }
     }
 }
 
 void MouvementPlateau::activerEngrenages(ContexteMoteur& ctx) {
     for (auto& j : ctx.state.joueurs) {
-        auto r = j.getRobot();
-        if (j.estElimine() || r.estDetruit()) continue;
+        if (!j) continue;
+        auto r = j->getRobot();
+        if (j->estElimine() || r.estDetruit()) continue;
         if (auto eng = ctx.state.plateau.getCase(r.getPosition()).getEngrenage()) {
             int rot = (eng->type == board::TypeCase::GEAR_RIGHT) ? +1 : -1;
             r.tourner(rot);
-            j.setRobot(r);
-            ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, j.getId(), r.getPosition(), r.getPosition(), r.getDirection(), rot});
+            j->setRobot(r);
+            ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), rot});
         }
     }
 }

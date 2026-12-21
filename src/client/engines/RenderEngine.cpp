@@ -236,7 +236,7 @@ namespace engines {
             const char* fontPath = "assets/fonts/ROBO.ttf";
             if (!font.loadFromFile(fontPath))
                 throw std::runtime_error(std::string("Impossible de charger la police : ") + fontPath);
-            
+
 
             GameEngine engine(state::GameState{});
             AppContext ctx{window, font, *this, engine};
@@ -382,9 +382,10 @@ namespace engines {
 
         // lasers des robots actifs (1 faisceau)
         for (const auto& j : state.joueurs) {
-            const auto r = j.getRobot();
-            const auto t = j.getTableau();
-            if (j.estElimine() || r.estDetruit() || t.horsTensionActif) continue;
+            if (!j) continue;
+            const auto r = j->getRobot();
+            const auto t = j->getTableau();
+            if (j->estElimine() || r.estDetruit() || t.horsTensionActif) continue;
 
             board::Position depart = r.getPosition();
             const board::Orientation dir = r.getDirection();
@@ -424,11 +425,11 @@ namespace engines {
         for (auto& d : drapeaux) {
             renderDrapeau(d, cell_size);
         }
-        std::vector<players::Joueur> joueurs = engine.getGameState().joueurs; 
+        std::vector<std::shared_ptr<players::Joueur>> joueurs = engine.getGameState().joueurs;
         for(auto& j : joueurs){
-            renderRobot(j.getRobot(), cell_size);
-            renderArchive(j.getRobot(), cell_size);
-            //renderTableau_2_bord(j.getTableau()); //A modifier selon GameState
+            renderRobot(j->getRobot(), cell_size);
+            renderArchive(j->getRobot(), cell_size);
+            //renderTableau_2_bord(j->getTableau()); //A modifier selon GameState
         }
     }
 } // namespace engines

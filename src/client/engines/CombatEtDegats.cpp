@@ -58,9 +58,10 @@ void CombatEtDegats::executerTirsLasers(ContexteMoteur& ctx) {
 
     // 2. Lasers des robots actifs (non Hors Tension)
     for (const auto& tireur : gs.joueurs) {
-        auto r = tireur.getRobot();
-        auto t = tireur.getTableau();
-        if (tireur.estElimine() || r.estDetruit() || t.horsTensionActif) continue;
+        if (!tireur) continue;
+        auto r = tireur->getRobot();
+        auto t = tireur->getTableau();
+        if (tireur->estElimine() || r.estDetruit() || t.horsTensionActif) continue;
 
         board::Position depart = r.getPosition();
         board::Orientation dir = r.getDirection();
@@ -70,7 +71,7 @@ void CombatEtDegats::executerTirsLasers(ContexteMoteur& ctx) {
         while (gs.plateau.estDansLimites(cur)) {
             if (players::Joueur* cible = gs.getRobotEn(cur)) {
                 touches[cible->getId()] += 1;
-                ctx.evenements.push_back({TypeEvenement::LASER_TIRE, tireur.getId(), depart, cur, dir, 1});
+                ctx.evenements.push_back({TypeEvenement::LASER_TIRE, tireur->getId(), depart, cur, dir, 1});
                 break;
             }
             if (gs.plateau.passageBloque(cur, dir)) break;
@@ -128,9 +129,9 @@ void CombatEtDegats::verifierFinPartieParElimination(state::GameState& state) {
     int vivants = 0;
     int dernierVivant = -1;
     for (const auto& j : state.joueurs) {
-        if (!j.estElimine()) {
+        if (j && !j->estElimine()) {
             ++vivants;
-            dernierVivant = j.getId();
+            dernierVivant = j->getId();
         }
     }
     if (vivants <= 1 && state.joueurs.size() > 1) {
