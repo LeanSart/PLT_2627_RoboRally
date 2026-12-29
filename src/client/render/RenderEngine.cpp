@@ -1,7 +1,6 @@
 #include "RenderEngine.h"
 #include "AppContext.h"
-#include "GameEngine.h"
-#include "screens/Screen.h"
+#include "engines/GameEngine.h"
 #include "screens/ScreenManager.h"
 #include "board/Orientation.h"
 #include "board/TypeCase.h"
@@ -20,7 +19,7 @@
 #include <stdexcept>
 #include <cmath>
 
-namespace engines {
+namespace render {
 
     namespace {
 
@@ -238,7 +237,7 @@ namespace engines {
                 throw std::runtime_error(std::string("Impossible de charger la police : ") + fontPath);
 
 
-            GameEngine engine(state::GameState{});
+            engines::GameEngine engine(state::GameState{});
             AppContext ctx{window, font, *this, engine};
             screens::ScreenManager screens(ctx);
             sf::Clock clock;
@@ -415,7 +414,7 @@ namespace engines {
         }
     }
 
-    void RenderEngine::update(GameEngine& engine) {
+    void RenderEngine::update(engines::GameEngine& engine) {
         board::Plateau plateau = engine.getGameState().plateau;
         const auto& state = engine.getGameState();
         const float cell_size = computeCellSize(plateau);

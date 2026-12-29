@@ -26,7 +26,7 @@ namespace {
     constexpr float SCROLL_SPEED   = 45.f;
 }
 
-LoadScreen::LoadScreen(engines::AppContext& context)
+LoadScreen::LoadScreen(render::AppContext& context)
     : Screen(context),
       cx(context.window.getSize().x / 2.f),
       titre("Selection de la sauvegarde", context.font, 56),

@@ -81,7 +81,7 @@ namespace engines {
     void GameEngine::autoSave() {
         if (!savePath_.string().empty() && save(savePath_)) {
             evenements.push_back({
-                TypeEvenement::PARTIE_SAUVEGARDEE,
+                state::TypeEvenement::PARTIE_SAUVEGARDEE,
                 -1,
                 {0, 0},
                 {0, 0},
@@ -103,7 +103,7 @@ namespace engines {
         return state.creerVuePourJoueur(idJoueur);
     }
 
-    const std::vector<EvenementJeu>& GameEngine::getEvenements() const {
+    const std::vector<state::EvenementJeu>& GameEngine::getEvenements() const {
         return evenements;
     }
 
@@ -135,7 +135,7 @@ namespace engines {
                 for (const auto& c : t.viderTousRegistres()) paquetProgramme.defausser(c);
                 t.setDegats(0);
                 j->setTableau(t);
-                evenements.push_back({TypeEvenement::HORS_TENSION_ACTIVE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), 1});
+                evenements.push_back({state::TypeEvenement::HORS_TENSION_ACTIVE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), 1});
             } else if (t.horsTensionActif) {
                 j->aReponduMaintienHorsTension = false;
                 quelquunHorsTension = true;
@@ -350,7 +350,7 @@ namespace engines {
                 t.revelerRegistre(idx);
                 j->setTableau(t);
                 if (const auto& c = t.getRegistre(idx)) {
-                    evenements.push_back({TypeEvenement::CARTE_REVELEE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), c->vitesse});
+                    evenements.push_back({state::TypeEvenement::CARTE_REVELEE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), c->vitesse});
                 }
             }
         }
@@ -403,17 +403,17 @@ namespace engines {
                 surDrapeau = true;
                 if (d.id == j->getDernierDrapeauTouche() + 1) {
                     j->setDernierDrapeauTouche(d.id);
-                    evenements.push_back({TypeEvenement::DRAPEAU_TOUCHE, j->getId(), p, p, r.getDirection(), d.id});
+                    evenements.push_back({state::TypeEvenement::DRAPEAU_TOUCHE, j->getId(), p, p, r.getDirection(), d.id});
                     if (j->getDernierDrapeauTouche() >= nbDrapeaux && state.idGagnant == -1) {
                         state.idGagnant = j->getId();
-                        evenements.push_back({TypeEvenement::VICTOIRE, j->getId(), p, p, r.getDirection(), d.id});
+                        evenements.push_back({state::TypeEvenement::VICTOIRE, j->getId(), p, p, r.getDirection(), d.id});
                     }
                 }
             }
             if (surDrapeau || c.estReparationSimple() || c.estReparationDouble()) {
                 r.setArchive(p);
                 j->setRobot(r);
-                evenements.push_back({TypeEvenement::ARCHIVE_MAJ, j->getId(), p, p, r.getDirection(), 0});
+                evenements.push_back({state::TypeEvenement::ARCHIVE_MAJ, j->getId(), p, p, r.getDirection(), 0});
             }
         }
     }
@@ -428,7 +428,7 @@ namespace engines {
                 board::Case_Plateau c = state.plateau.getCase(r.getPosition());
                 if (c.estReparationSimple() || c.estReparationDouble()) {
                     for (const auto& carte : t.reparerDegats()) paquetProgramme.defausser(carte);
-                    evenements.push_back({TypeEvenement::ROBOT_REPARE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), 1});
+                    evenements.push_back({state::TypeEvenement::ROBOT_REPARE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), 1});
                 }
             }
             for (const auto& carte : t.effacerNonVerrouilles()) paquetProgramme.defausser(carte);
@@ -480,7 +480,7 @@ namespace engines {
         j->setRobot(r);
         j->enAttenteRespawn = false;
 
-        evenements.push_back({TypeEvenement::ROBOT_REAPPARU, j->getId(), pos, pos, dir, 2});
+        evenements.push_back({state::TypeEvenement::ROBOT_REAPPARU, j->getId(), pos, pos, dir, 2});
         autoSave();
         return true;
     }

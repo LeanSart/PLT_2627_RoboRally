@@ -1,7 +1,7 @@
-#include "engines/RenderEngine.h"
+#include "render/RenderEngine.h"
 
-int main(void){
-    engines::RenderEngine render;
+int main() {
+    render::RenderEngine render;
     render.run();
     return 0;
 }

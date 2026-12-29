@@ -68,7 +68,7 @@ namespace screens{
             return stem.rfind("Docking_Bay", 0) == 0;
         }
     }
-    ConfigScreen::ConfigScreen(engines::AppContext& context)
+    ConfigScreen::ConfigScreen(render::AppContext& context)
         : Screen(context),
         cx(context.window.getSize().x / 2.f),
         titre("Configuration de la partie", context.font, 56),

@@ -180,67 +180,6 @@ namespace state {
             return j;
         }
 
-        Json::Value etatToJson(const GameState& s, bool lasersDejaTires) {
-            Json::Value e(Json::objectValue);
-            e["etatTour"] = static_cast<int>(s.etatTour);
-            e["etatPhase"] = static_cast<int>(s.etatPhase);
-            e["numeroTour"] = s.numeroTour;
-            e["phaseCourante"] = s.phaseCourante;
-            e["idGagnant"] = s.idGagnant;
-            e["lasersDejaTiresCettePhase"] = lasersDejaTires;
-
-            Json::Value ordre(Json::arrayValue);
-            for (int id : s.ordreDestructionTour) {
-                ordre.append(id);
-            }
-            e["ordreDestructionTour"] = ordre;
-
-            Json::Value degats(Json::arrayValue);
-            for (const auto& [idJoueur, nb] : s.degatsEnAttenteValidation) {
-                Json::Value d(Json::objectValue);
-                d["joueur"] = idJoueur;
-                d["degats"] = nb;
-                degats.append(d);
-            }
-            e["degatsEnAttenteValidation"] = degats;
-
-            Json::Value joueurs(Json::arrayValue);
-            for (const auto& j : s.joueurs) {
-                if (j) joueurs.append(joueurToJson(*j));
-            }
-            e["joueurs"] = joueurs;
-
-            return e;
-        }
-
-        bool etatFromJson(const Json::Value& e, GameState& s, bool& lasersDejaTires) {
-            if (!e.isObject() || !e["joueurs"].isArray()) return false;
-
-            s.etatTour = static_cast<EtatTour>(e.get("etatTour", 0).asInt());
-            s.etatPhase = static_cast<EtatPhase>(e.get("etatPhase", 0).asInt());
-            s.numeroTour = e.get("numeroTour", 1).asInt();
-            s.phaseCourante = e.get("phaseCourante", 1).asInt();
-            s.idGagnant = e.get("idGagnant", -1).asInt();
-            lasersDejaTires = e.get("lasersDejaTiresCettePhase", false).asBool();
-
-            s.ordreDestructionTour.clear();
-            for (const auto& id : e["ordreDestructionTour"]) {
-                s.ordreDestructionTour.push_back(id.asInt());
-            }
-
-            s.degatsEnAttenteValidation.clear();
-            for (const auto& d : e["degatsEnAttenteValidation"]) {
-                s.degatsEnAttenteValidation[d.get("joueur", 0).asInt()] = d.get("degats", 0).asInt();
-            }
-
-            s.joueurs.clear();
-            for (const auto& j : e["joueurs"]) {
-                s.joueurs.push_back(joueurFromJson(j));
-            }
-
-            return true;
-        }
-
         Json::Value paquetToJson(const players::PaquetCartes<players::CarteProgramme>& paquet) {
             Json::Value p(Json::objectValue);
 
@@ -260,6 +199,67 @@ namespace state {
         }
 
     } // namespace
+
+    Json::Value Sauvegarde::etatToJson(const GameState& s, bool lasersDejaTires) {
+        Json::Value e(Json::objectValue);
+        e["etatTour"] = static_cast<int>(s.etatTour);
+        e["etatPhase"] = static_cast<int>(s.etatPhase);
+        e["numeroTour"] = s.numeroTour;
+        e["phaseCourante"] = s.phaseCourante;
+        e["idGagnant"] = s.idGagnant;
+        e["lasersDejaTiresCettePhase"] = lasersDejaTires;
+
+        Json::Value ordre(Json::arrayValue);
+        for (int id : s.ordreDestructionTour) {
+            ordre.append(id);
+        }
+        e["ordreDestructionTour"] = ordre;
+
+        Json::Value degats(Json::arrayValue);
+        for (const auto& [idJoueur, nb] : s.degatsEnAttenteValidation) {
+            Json::Value d(Json::objectValue);
+            d["joueur"] = idJoueur;
+            d["degats"] = nb;
+            degats.append(d);
+        }
+        e["degatsEnAttenteValidation"] = degats;
+
+        Json::Value joueurs(Json::arrayValue);
+        for (const auto& j : s.joueurs) {
+            if (j) joueurs.append(joueurToJson(*j));
+        }
+        e["joueurs"] = joueurs;
+
+        return e;
+    }
+
+    bool Sauvegarde::etatFromJson(const Json::Value& e, GameState& s, bool& lasersDejaTires) {
+        if (!e.isObject() || !e["joueurs"].isArray()) return false;
+
+        s.etatTour = static_cast<EtatTour>(e.get("etatTour", 0).asInt());
+        s.etatPhase = static_cast<EtatPhase>(e.get("etatPhase", 0).asInt());
+        s.numeroTour = e.get("numeroTour", 1).asInt();
+        s.phaseCourante = e.get("phaseCourante", 1).asInt();
+        s.idGagnant = e.get("idGagnant", -1).asInt();
+        lasersDejaTires = e.get("lasersDejaTiresCettePhase", false).asBool();
+
+        s.ordreDestructionTour.clear();
+        for (const auto& id : e["ordreDestructionTour"]) {
+            s.ordreDestructionTour.push_back(id.asInt());
+        }
+
+        s.degatsEnAttenteValidation.clear();
+        for (const auto& d : e["degatsEnAttenteValidation"]) {
+            s.degatsEnAttenteValidation[d.get("joueur", 0).asInt()] = d.get("degats", 0).asInt();
+        }
+
+        s.joueurs.clear();
+        for (const auto& j : e["joueurs"]) {
+            s.joueurs.push_back(joueurFromJson(j));
+        }
+
+        return true;
+    }
 
     bool Sauvegarde::sauvegarder(
         const file::path& chemin,

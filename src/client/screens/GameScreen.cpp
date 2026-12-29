@@ -1,6 +1,6 @@
 #include "GameScreen.h"
 #include "engines/GameEngine.h"
-#include "engines/RenderEngine.h"
+#include "render/RenderEngine.h"
 #include "ScreenManager.h"
 #include <algorithm>
 #include <iostream>
@@ -91,7 +91,7 @@ namespace screens {
         }
     }
 
-    void drawHorsTensionIcon(sf::RenderWindow& w, engines::RenderEngine& render,
+    void drawHorsTensionIcon(sf::RenderWindow& w, render::RenderEngine& render,
                              const sf::FloatRect& r, bool actif, bool cliquable) {
         sf::Sprite sprite = render.renderSprite(
             actif ? "assets/dashboard/hors-tension/activate.jpg"
@@ -180,7 +180,7 @@ namespace screens {
 
 }
 
-    GameScreen::GameScreen(engines::AppContext& context) : Screen(context) {}
+    GameScreen::GameScreen(render::AppContext& context) : Screen(context) {}
 
     void GameScreen::onEnter() { 
         try {
@@ -371,7 +371,7 @@ namespace screens {
             std::string msg;
 
             switch (type) {
-                case engines::TypeEvenement::CARTE_REVELEE:
+                case state::TypeEvenement::CARTE_REVELEE:
                     msg = nom + " revele la carte : ";
                     if (valeur <= MAX_SPEED_U_TURN) {
                         msg += "Demi-tour ";
@@ -394,59 +394,59 @@ namespace screens {
                     }
                     msg += "(vitesse : " + std::to_string(valeur) + ")"; 
                     break;
-                case engines::TypeEvenement::ROBOT_DEPLACE:
+                case state::TypeEvenement::ROBOT_DEPLACE:
                     msg = nom + " se deplace " + strPos(depart) + " -> " + strPos(arrivee);
                     break;
-                case engines::TypeEvenement::ROBOT_PIVOTE:
+                case state::TypeEvenement::ROBOT_PIVOTE:
                     msg = nom + " pivote (" + nomOrientation(dir) + ")";
                     break;
-                case engines::TypeEvenement::ROBOT_POUSSE:
+                case state::TypeEvenement::ROBOT_POUSSE:
                     msg = nom + " est pousse -> " + strPos(arrivee);
                     break;
-                case engines::TypeEvenement::LASER_TIRE:
+                case state::TypeEvenement::LASER_TIRE:
                     msg = nom + " tire un laser " + strPos(depart) + " -> " + strPos(arrivee);
                     break;
-                case engines::TypeEvenement::DEGAT_RECU:
+                case state::TypeEvenement::DEGAT_RECU:
                     msg = nom + " recoit " + std::to_string(valeur) + " degat(s)";
                     break;
-                case engines::TypeEvenement::REGISTRE_VERROUILLE:
+                case state::TypeEvenement::REGISTRE_VERROUILLE:
                     msg = nom + " : registre " + std::to_string(valeur) + " verrouille !";
                     break;
-                case engines::TypeEvenement::ROBOT_DETRUIT:
+                case state::TypeEvenement::ROBOT_DETRUIT:
                     msg = nom + " est detruit ! (vies : " + std::to_string(valeur) + ")";
                     break;
-                case engines::TypeEvenement::ROBOT_REAPPARU:
+                case state::TypeEvenement::ROBOT_REAPPARU:
                     msg = nom + " reapparait en " + strPos(arrivee) + " (" + nomOrientation(dir) + ")";
                     break;
-                case engines::TypeEvenement::DRAPEAU_TOUCHE:
+                case state::TypeEvenement::DRAPEAU_TOUCHE:
                     msg = nom + " touche le drapeau " + std::to_string(valeur);
                     break;
-                case engines::TypeEvenement::ARCHIVE_MAJ:
+                case state::TypeEvenement::ARCHIVE_MAJ:
                     msg = nom + " met a jour son archive " + strPos(arrivee);
                     break;
-                case engines::TypeEvenement::ROBOT_REPARE:
+                case state::TypeEvenement::ROBOT_REPARE:
                     msg = nom + " repare " + std::to_string(valeur) + " degat(s)";
                     break;
-                case engines::TypeEvenement::EQUIPEMENT_PIOCHE:
+                case state::TypeEvenement::EQUIPEMENT_PIOCHE:
                     msg = nom + " pioche l'equipement #" + std::to_string(valeur);
                     break;
-                case engines::TypeEvenement::EQUIPEMENT_DEFAUSSE:
+                case state::TypeEvenement::EQUIPEMENT_DEFAUSSE:
                     msg = nom + " defausse l'equipement #" + std::to_string(valeur);
                     break;
-                case engines::TypeEvenement::HORS_TENSION_ACTIVE:
+                case state::TypeEvenement::HORS_TENSION_ACTIVE:
                     msg = nom + " est hors tension";
                     break;
-                case engines::TypeEvenement::VICTOIRE:
+                case state::TypeEvenement::VICTOIRE:
                     msg = nom + " remporte la partie !";
                     break;
-                case engines::TypeEvenement::PARTIE_SAUVEGARDEE:
+                case state::TypeEvenement::PARTIE_SAUVEGARDEE:
                     msg = "Sauvegarde automatique effectuee";
                     break;
             }
 
             if (!msg.empty()) {
                 // Evite d'empiler plusieurs "Sauvegarde automatique effectuee" a la suite
-                if (type == engines::TypeEvenement::PARTIE_SAUVEGARDEE &&
+                if (type == state::TypeEvenement::PARTIE_SAUVEGARDEE &&
                     !journal_.empty() && journal_.back() == msg) {
                     continue;
                 }

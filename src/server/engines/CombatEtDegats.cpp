@@ -4,7 +4,7 @@
 
 #include "CombatEtDegats.h"
 #include "ContexteMoteur.h"
-#include "EvenementJeu.h"
+#include "state/EvenementJeu.h"
 #include "board/Orientation.h"
 #include "board/Position.h"
 #include "players/Joueur.h"
@@ -46,7 +46,7 @@ void CombatEtDegats::executerTirsLasers(ContexteMoteur& ctx) {
                 while (gs.plateau.estDansLimites(cur)) {
                     if (players::Joueur* cible = gs.getRobotEn(cur)) {
                         touches[cible->getId()] += puissance;
-                        ctx.evenements.push_back({TypeEvenement::LASER_TIRE, -1, pos, cur, dir, puissance});
+                        ctx.evenements.push_back({state::TypeEvenement::LASER_TIRE, -1, pos, cur, dir, puissance});
                         break;
                     }
                     if (gs.plateau.passageBloque(cur, dir)) break;
@@ -71,7 +71,7 @@ void CombatEtDegats::executerTirsLasers(ContexteMoteur& ctx) {
         while (gs.plateau.estDansLimites(cur)) {
             if (players::Joueur* cible = gs.getRobotEn(cur)) {
                 touches[cible->getId()] += 1;
-                ctx.evenements.push_back({TypeEvenement::LASER_TIRE, tireur->getId(), depart, cur, dir, 1});
+                ctx.evenements.push_back({state::TypeEvenement::LASER_TIRE, tireur->getId(), depart, cur, dir, 1});
                 break;
             }
             if (gs.plateau.passageBloque(cur, dir)) break;
@@ -92,14 +92,14 @@ void CombatEtDegats::appliquerDegats(ContexteMoteur& ctx, players::Joueur& joueu
 
     auto t2b = joueur.getTableau();
     auto nouveauxVerrous = t2b.ajouterDegats(nbDegats);
-    ctx.evenements.push_back({TypeEvenement::DEGAT_RECU, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), nbDegats});
+    ctx.evenements.push_back({state::TypeEvenement::DEGAT_RECU, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), nbDegats});
 
     for (int idxPhase : nouveauxVerrous) {
         if (t2b.horsTensionActif && !ctx.paquetProgramme.estVide()) {
             t2b.poserCarte(idxPhase, ctx.paquetProgramme.piocherUne());
             t2b.revelerRegistre(idxPhase);
         }
-        ctx.evenements.push_back({TypeEvenement::REGISTRE_VERROUILLE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), idxPhase + 1});
+        ctx.evenements.push_back({state::TypeEvenement::REGISTRE_VERROUILLE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), idxPhase + 1});
     }
     joueur.setTableau(t2b);
 
@@ -122,7 +122,7 @@ void CombatEtDegats::detruireRobot(ContexteMoteur& ctx, players::Joueur& joueur)
     if (!joueur.estElimine()) {
         ctx.state.ordreDestructionTour.push_back(joueur.getId());
     }
-    ctx.evenements.push_back({TypeEvenement::ROBOT_DETRUIT, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), t2b.getVies()});
+    ctx.evenements.push_back({state::TypeEvenement::ROBOT_DETRUIT, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), t2b.getVies()});
 }
 
 void CombatEtDegats::verifierFinPartieParElimination(state::GameState& state) {

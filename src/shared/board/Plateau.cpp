@@ -164,16 +164,16 @@ void Plateau::loadPlateau(file::path BoardPath, Orientation orientation_plateau,
             int y_drapeau = f[1].asInt() - 1;
             switch (orientation_plateau) {
             case board::Orientation::NORD:
-                Drapeaux.push_back(board::Drapeau{id_drapeau++, board::Position{x_drapeau, y_drapeau}});
+                Drapeaux.emplace_back(id_drapeau++, board::Position{x_drapeau, y_drapeau});
                 break;
             case board::Orientation::EST:
-                Drapeaux.push_back(board::Drapeau{id_drapeau++, board::Position{boardHeight - 1 - y_drapeau, x_drapeau}});
+                Drapeaux.emplace_back(id_drapeau++, board::Position{boardHeight - 1 - y_drapeau, x_drapeau});
                 break;
             case board::Orientation::SUD:
-                Drapeaux.push_back(board::Drapeau{id_drapeau++, board::Position{Largeur - 1 - x_drapeau, boardHeight - 1 - y_drapeau}});
+                Drapeaux.emplace_back(id_drapeau++, board::Position{Largeur - 1 - x_drapeau, boardHeight - 1 - y_drapeau});
                 break;
             case board::Orientation::OUEST:
-                Drapeaux.push_back(board::Drapeau{id_drapeau++, board::Position{y_drapeau, Largeur - 1 - x_drapeau}});
+                Drapeaux.emplace_back(id_drapeau++, board::Position{y_drapeau, Largeur - 1 - x_drapeau});
                 break;
             }
         }

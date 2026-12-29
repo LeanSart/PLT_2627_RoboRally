@@ -1,31 +1,31 @@
 
 set(lib_server_target server_static)
+set(server_target server)
 
-# Generate header files from dia UML files
-#generate_dia_header("${CMAKE_CURRENT_SOURCE_DIR}/../server.dia")
+generate_dia_header("${PROJECT_SOURCE_DIR}/Dia/engines.dia")
 
-# Find all source files to include in library
-file(GLOB_RECURSE server_sources *.cpp)
+file(GLOB_RECURSE server_sources CONFIGURE_DEPENDS *.cpp)
 list(REMOVE_ITEM server_sources "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
 
-# Build the "server" library, add required include and link against dependencies
-add_library(${lib_server_target} STATIC ${server_sources} ${jsoncpp_sources})
+add_library(${lib_server_target} STATIC ${server_sources})
 add_dependencies(${lib_server_target} generate-headers)
-target_include_directories(${lib_server_target} PUBLIC
-  ${CMAKE_CURRENT_SOURCE_DIR}
-  ${jsoncpp_include_dir}
-  )
-target_link_libraries(${lib_server_target} PUBLIC
-  ${MHD_LIBRARY}
-  $<TARGET_NAME:shared_static>
-  )
 
-# Compile "server" executable
-set(server_target server)
-add_executable(${server_target} main.cpp)
-target_link_libraries(${server_target} ${lib_server_target})
-if(BUILD_CODE_COVERAGE)
-  add_dependencies(code-coverage ${server_target})
+target_include_directories(${lib_server_target} PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${SFML_INCLUDE_DIR}
+)
+
+target_link_libraries(${lib_server_target} PUBLIC
+        shared_static
+        sfml-network
+        sfml-system
+        Threads::Threads
+)
+
+# Executable serveur dedie (optionnel, mais tres pratique pour tester)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
+  add_executable(${server_target} main.cpp)
+  target_link_libraries(${server_target} PRIVATE ${lib_server_target})
 endif()
 
 # vim: set sw=2 sts=2 et:

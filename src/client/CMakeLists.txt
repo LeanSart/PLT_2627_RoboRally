@@ -2,58 +2,35 @@
 set(lib_client_target client_static)
 set(client_target client)
 
-# Generate header files from dia UML files
-file(GLOB DIA_FILES "${PROJECT_SOURCE_DIR}/Dia/*.dia")
-foreach(DIA_FILE ${DIA_FILES})
-    generate_dia_header(${DIA_FILE})
-endforeach()
+generate_dia_header("${PROJECT_SOURCE_DIR}/Dia/screens.dia")
+generate_dia_header("${PROJECT_SOURCE_DIR}/Dia/render.dia")
 
-# Find all source files to include in library
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS *.cpp)
 list(REMOVE_ITEM client_sources "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
 
-
-# Build the "client" library, add required include and link against dependencies
-add_library(${lib_client_target} STATIC ${client_sources} ${jsoncpp_sources})
+add_library(${lib_client_target} STATIC ${client_sources})
 add_dependencies(${lib_client_target} generate-headers)
+
 target_include_directories(${lib_client_target} PUBLIC
-  ${CMAKE_CURRENT_SOURCE_DIR}
-  ${SFML_INCLUDE_DIR}
-  ${jsoncpp_include_dir}
-  )
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${SFML_INCLUDE_DIR}
+)
+
 target_link_libraries(${lib_client_target} PUBLIC
-  ${SFML_LIBRARIES}
-#  $<TARGET_NAME:shared_static>
+        ${SFML_LIBRARIES}
+        shared_static
+        server_static   # permet au client d'heberger la partie (PC hote) ET le mode solo
 )
 target_link_libraries(${lib_client_target} PRIVATE
-  Threads::Threads
-  )
-
-target_compile_options(${lib_client_target} PUBLIC
-  -Wall -Wextra 
+        Threads::Threads
 )
 
-target_compile_options(${lib_client_target} PUBLIC
-        -include optional
-)
-
-# Compile "client" executable
 add_executable(${client_target} main.cpp)
-target_link_libraries(${client_target} PUBLIC 
-  ${lib_client_target}
-)
-target_link_libraries(${client_target} PRIVATE
-  Threads::Threads
-)
-
-target_compile_options(${client_target} PUBLIC
-  -Wall -Wextra 
-)
+target_link_libraries(${client_target} PUBLIC ${lib_client_target})
+target_link_libraries(${client_target} PRIVATE Threads::Threads)
 
 if(BUILD_CODE_COVERAGE)
-  add_dependencies(code-coverage ${client_target})
+    add_dependencies(code-coverage ${client_target})
 endif()
 
 # vim: set sw=2 sts=2 et:
-
-add_compile_options(-include optional)

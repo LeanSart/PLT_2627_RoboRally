@@ -1,8 +1,8 @@
 #include "TitleScreen.h"
-#include "engines/AppContext.h"
+#include "render/AppContext.h"
 namespace screens {
 namespace {
-    float centreX(const engines::AppContext& ctx) { return ctx.window.getSize().x / 2.f; }
+    float centreX(const render::AppContext& ctx) { return ctx.window.getSize().x / 2.f; }
  
     const sf::Vector2f TAILLE_BOUTON{420.f, 70.f};
     constexpr float Y_PREMIER  = 450.f;
@@ -15,7 +15,7 @@ inline void centerText(sf::Text& text, sf::Vector2f pos) {
     text.setPosition(pos);
 }
 
-TitleScreen::TitleScreen(engines::AppContext& context)
+TitleScreen::TitleScreen(render::AppContext& context)
     : Screen(context),
       titre("ROBORALLY", context.font, 96),
       nouvellePartie("Nouvelle partie",    {centreX(context), Y_PREMIER + 0 * ESPACEMENT}, context.font, TAILLE_BOUTON),

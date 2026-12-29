@@ -5,7 +5,7 @@
 #include "MouvementPlateau.h"
 #include "CombatEtDegats.h"
 #include "ContexteMoteur.h"
-#include "EvenementJeu.h"
+#include "state/EvenementJeu.h"
 #include "board/Orientation.h"
 #include "board/Position.h"
 #include "players/Joueur.h"
@@ -60,13 +60,13 @@ bool MouvementPlateau::tenterPoussee(ContexteMoteur& ctx, players::Joueur& joueu
     if (gs.plateau.estDansLimites(cible)) {
         if (players::Joueur* occupant = gs.getRobotEn(cible)) {
             if (!tenterPoussee(ctx, *occupant, dir)) return false;
-            ctx.evenements.push_back({TypeEvenement::ROBOT_POUSSE, occupant->getId(), cible, occupant->getRobot().getPosition(), dir, 0});
+            ctx.evenements.push_back({state::TypeEvenement::ROBOT_POUSSE, occupant->getId(), cible, occupant->getRobot().getPosition(), dir, 0});
         }
     }
 
     r.setPosition(cible);
     joueur.setRobot(r);
-    ctx.evenements.push_back({TypeEvenement::ROBOT_DEPLACE, joueur.getId(), depart, cible, dir, 0});
+    ctx.evenements.push_back({state::TypeEvenement::ROBOT_DEPLACE, joueur.getId(), depart, cible, dir, 0});
 
     if (!gs.plateau.estDansLimites(cible) || gs.plateau.getCase(cible).estPuits()) {
         CombatEtDegats::detruireRobot(ctx, joueur);
@@ -80,17 +80,17 @@ void MouvementPlateau::deplacerSelonCarte(ContexteMoteur& ctx, players::Joueur& 
         case players::TypeMouvement::TOURNER_A_DROITE:
             r.tourner(+1);
             joueur.setRobot(r);
-            ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), +1});
+            ctx.evenements.push_back({state::TypeEvenement::ROBOT_PIVOTE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), +1});
             break;
         case players::TypeMouvement::TOURNER_A_GAUCHE:
             r.tourner(-1);
             joueur.setRobot(r);
-            ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), -1});
+            ctx.evenements.push_back({state::TypeEvenement::ROBOT_PIVOTE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), -1});
             break;
         case players::TypeMouvement::DEMI_TOUR:
             r.tourner(+2);
             joueur.setRobot(r);
-            ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), +2});
+            ctx.evenements.push_back({state::TypeEvenement::ROBOT_PIVOTE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), +2});
             break;
         case players::TypeMouvement::RECULER_1_CASE:
             tenterPoussee(ctx, joueur, orientationOpposee(r.getDirection()));
@@ -167,7 +167,7 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
         auto r = gs.joueurs[i]->getRobot();
         r.setPosition(cible[i]);
         gs.joueurs[i]->setRobot(r);
-        ctx.evenements.push_back({TypeEvenement::ROBOT_DEPLACE, gs.joueurs[i]->getId(), posAct[i], cible[i], dirMouv, 0});
+        ctx.evenements.push_back({state::TypeEvenement::ROBOT_DEPLACE, gs.joueurs[i]->getId(), posAct[i], cible[i], dirMouv, 0});
 
         if (!gs.plateau.estDansLimites(cible[i]) || gs.plateau.getCase(cible[i]).estPuits()) {
             CombatEtDegats::detruireRobot(ctx, *gs.joueurs[i]);
@@ -194,7 +194,7 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
             if (rot != 0) {
                 r.tourner(rot);
                 gs.joueurs[i]->setRobot(r);
-                ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, gs.joueurs[i]->getId(), cible[i], cible[i], r.getDirection(), rot});
+                ctx.evenements.push_back({state::TypeEvenement::ROBOT_PIVOTE, gs.joueurs[i]->getId(), cible[i], cible[i], r.getDirection(), rot});
             }
         }
     }
@@ -220,7 +220,7 @@ void MouvementPlateau::activerEngrenages(ContexteMoteur& ctx) {
             int rot = (eng->type == board::TypeCase::GEAR_RIGHT) ? +1 : -1;
             r.tourner(rot);
             j->setRobot(r);
-            ctx.evenements.push_back({TypeEvenement::ROBOT_PIVOTE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), rot});
+            ctx.evenements.push_back({state::TypeEvenement::ROBOT_PIVOTE, j->getId(), r.getPosition(), r.getPosition(), r.getDirection(), rot});
         }
     }
 }

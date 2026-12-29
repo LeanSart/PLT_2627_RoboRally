@@ -6,7 +6,7 @@
 
 namespace screens {
 
-    ScreenManager::ScreenManager(engines::AppContext& context) : ctx(context) {
+    ScreenManager::ScreenManager(render::AppContext& context) : ctx(context) {
         ctx.goTo(ScreenId::TITRE);
         applyTransition();
     }

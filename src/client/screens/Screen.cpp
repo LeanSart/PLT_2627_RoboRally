@@ -1,7 +1,7 @@
 #include "Screen.h"
 
 namespace screens {
-    Screen::Screen (engines::AppContext& context) : ctx(context) {}
+    Screen::Screen (render::AppContext& context) : ctx(context) {}
     Screen::~Screen() = default;
     void Screen::onEnter() {}
     void Screen::update(float dt) { 
