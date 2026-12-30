@@ -206,7 +206,7 @@ void MouvementPlateau::activerRepoussoirs(ContexteMoteur& ctx) {
         auto r = j->getRobot();
         if (j->estElimine() || r.estDetruit()) continue;
         if (auto rep = ctx.state.plateau.getCase(r.getPosition()).getRepoussoir(ctx.state.phaseCourante)) {
-            tenterPoussee(ctx, *j, rep->orientation);
+            tenterPoussee(ctx, *j, orientationOpposee(rep->orientation));
         }
     }
 }
