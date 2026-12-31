@@ -23,7 +23,6 @@ namespace ia {
                 case board::Orientation::SUD:   return board::Orientation::NORD;
                 case board::Orientation::OUEST: return board::Orientation::EST;
             }
-            return board::Orientation::NORD;
         }
 
         board::Orientation directionSortieTapis(const board::ElementCase& tapis) {
@@ -204,7 +203,6 @@ namespace ia {
                 case board::Orientation::EST:   return (cible.PosX > pos.PosX) ? 1 : 0;
                 case board::Orientation::OUEST: return (cible.PosX < pos.PosX) ? 1 : 0;
             }
-            return 0;
         }
 
         struct ScoreSimulation {
@@ -380,8 +378,7 @@ namespace ia {
                     }
                 }
             }
-            return degats;
-        }
+            return degats;}
 
         // Dijkstra inverse sur l'espace d'etats (x, y, orientation) vers la case cible.
         // Retourne la distance minimale (en actions elementaires) depuis chaque (x, y, dir).

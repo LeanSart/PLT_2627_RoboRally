@@ -133,52 +133,52 @@ BOOST_AUTO_TEST_CASE(PlateauLimitesMursAdjacenceEtQuais) {
     std::runtime_error
     );
     BOOST_CHECK_THROW(
-    p.loadPlateau("test/client/test_boards/bad_syntax.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    p.loadPlateau("test/client/test_boards/bad_syntax.json", board::Orientation::NORD, "test/client/test_boards/Docking_Bay_Test.json"),
     std::runtime_error
     );
     BOOST_CHECK_THROW(
-    p.loadPlateau("test/client/test_boards/missing_width.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    p.loadPlateau("test/client/test_boards/missing_width.json", board::Orientation::NORD, "test/client/test_boards/Docking_Bay_Test.json"),
     std::invalid_argument
     );
     BOOST_CHECK_THROW(
-    p.loadPlateau("test/client/test_boards/width_10.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    p.loadPlateau("test/client/test_boards/width_10.json", board::Orientation::NORD, "test/client/test_boards/Docking_Bay_Test.json"),
     std::invalid_argument
     );
     BOOST_CHECK_THROW(
-    p.loadPlateau("test/client/test_boards/missing_height.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    p.loadPlateau("test/client/test_boards/missing_height.json", board::Orientation::NORD, "test/client/test_boards/Docking_Bay_Test.json"),
     std::invalid_argument
     );
 
 // 5. Champ "grid" manquant ou taille incohérente avec width*height (std::invalid_argument)
     BOOST_CHECK_THROW(
-    p.loadPlateau("test/client/test_boards/missing_grid.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    p.loadPlateau("test/client/test_boards/missing_grid.json", board::Orientation::NORD, "test/client/test_boards/Docking_Bay_Test.json"),
     std::invalid_argument
     );
     BOOST_CHECK_THROW(
-    p.loadPlateau("test/client/test_boards/wrong_grid_size.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json"),
+    p.loadPlateau("test/client/test_boards/wrong_grid_size.json", board::Orientation::NORD, "test/client/test_boards/Docking_Bay_Test.json"),
     std::invalid_argument
     );
-    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::NORD, "assets/boards/Docking_Bay_Test.json");
+    p.loadPlateau("test/client/test_boards/CellTest.json", board::Orientation::NORD, "test/client/test_boards/Docking_Bay_Test.json");
     BOOST_CHECK_EQUAL(p.Grille.at(0).at(11).getElements()[0].type, board::TypeCase::REPAIR_SITE_SIMPLE);
-    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::EST,  "assets/boards/Docking_Bay_Test.json");
+    p.loadPlateau("test/client/test_boards/CellTest.json", board::Orientation::EST,  "test/client/test_boards/Docking_Bay_Test.json");
     BOOST_CHECK_EQUAL(p.Grille.at(11).at(11).getElements()[0].type, board::TypeCase::REPAIR_SITE_SIMPLE);
-    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::SUD,  "assets/boards/Docking_Bay_Test.json");
+    p.loadPlateau("test/client/test_boards/CellTest.json", board::Orientation::SUD,  "test/client/test_boards/Docking_Bay_Test.json");
     BOOST_CHECK_EQUAL(p.Grille.at(11).at(0).getElements()[0].type, board::TypeCase::REPAIR_SITE_SIMPLE);
-    p.loadPlateau("assets/boards/CellTest.json", board::Orientation::OUEST,"assets/boards/Docking_Bay_Test.json");
+    p.loadPlateau("test/client/test_boards/CellTest.json", board::Orientation::OUEST,"test/client/test_boards/Docking_Bay_Test.json");
     BOOST_CHECK_EQUAL(p.Grille.at(0).at(0).getElements()[0].type, board::TypeCase::REPAIR_SITE_SIMPLE);
     BOOST_CHECK_EQUAL(p.getLargeur(), 12);
-    BOOST_CHECK_EQUAL(p.getHauteur(), 12);
+    BOOST_CHECK_EQUAL(p.getHauteur(), 16);
 
     BOOST_CHECK(p.estDansLimites({0, 0}));
     BOOST_CHECK(p.estDansLimites({11, 11}));
     BOOST_CHECK(!p.estDansLimites({-1, 0}));
     BOOST_CHECK(!p.estDansLimites({0, -1}));
     BOOST_CHECK(!p.estDansLimites({12, 0}));
-    BOOST_CHECK(!p.estDansLimites({0, 12}));
+    BOOST_CHECK(!p.estDansLimites({0, 16}));
 
     BOOST_CHECK_NO_THROW(p.getCase({0, 0}));
     BOOST_CHECK_THROW(p.getCase({-1, 0}), std::out_of_range);
-    BOOST_CHECK_THROW(p.getCase({0, 12}), std::out_of_range);
+    BOOST_CHECK_THROW(p.getCase({0, 16}), std::out_of_range);
 
     // Mur sur (3,3) a l'EST bloque le passage EST depuis (3,3) et OUEST depuis (4,3)
     p.Grille[3][3].ajouterElement(board::TypeCase::MUR, board::Orientation::EST);

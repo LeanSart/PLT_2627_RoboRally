@@ -32,8 +32,7 @@ namespace engines {
             add(players::TypeMouvement::AVANCER_1_CASE,   18, 490, 10);
             add(players::TypeMouvement::AVANCER_2_CASES,  12, 670, 10);
             add(players::TypeMouvement::AVANCER_3_CASES,  6, 790, 10);
-            return cartes;
-        }
+            return cartes;}
 
     } // namespace
 
@@ -74,7 +73,6 @@ namespace engines {
         }
         savePath_ = std::move(savePath);
         evenements.clear();
-        autoSave();
         return true;
     }
 

@@ -27,7 +27,6 @@ namespace {
             case board::Orientation::SUD:   return board::Orientation::NORD;
             case board::Orientation::OUEST: return board::Orientation::EST;
         }
-        return board::Orientation::NORD;
     }
 
     board::Orientation directionSortieTapis(const board::ElementCase& tapis) {
@@ -121,6 +120,7 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
     std::vector<bool> bouge(n, false);
 
     for (std::size_t i = 0; i < n; ++i) {
+        if (!gs.joueurs[i]) continue;
         auto r = gs.joueurs[i]->getRobot();
         posAct[i] = r.getPosition();
         cible[i] = posAct[i];
@@ -138,14 +138,21 @@ void MouvementPlateau::activerTapis(ContexteMoteur& ctx, bool expressSeulement) 
     bool modifie = true;
     while (modifie) {
         modifie = false;
+        std::vector<bool> annuler(n, false);
         for (std::size_t i = 0; i < n; ++i) {
             if (!bouge[i]) continue;
             for (std::size_t j = i + 1; j < n; ++j) {
                 if (bouge[j] && memePos(cible[i], cible[j])) {
-                    cible[i] = posAct[i]; bouge[i] = false;
-                    cible[j] = posAct[j]; bouge[j] = false;
-                    modifie = true;
+                    annuler[i] = true;
+                    annuler[j] = true;
                 }
+            }
+        }
+        for (std::size_t i = 0; i < n; ++i) {
+            if (annuler[i]) {
+                cible[i] = posAct[i];
+                bouge[i] = false;
+                modifie = true;
             }
         }
         for (std::size_t i = 0; i < n; ++i) {
