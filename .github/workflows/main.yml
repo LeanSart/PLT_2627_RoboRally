@@ -33,7 +33,7 @@ jobs:
         sudo apt-get update
         sudo apt-get install -yy \
           libboost-all-dev libmicrohttpd-dev libxml2-dev xvfb lcov gcovr \
-          libx11-dev libxrandr-dev libudev-dev libgl1-mesa-dev \
+          libx11-dev libxcursor-dev libxrandr-dev libudev-dev libgl1-mesa-dev libglvnd-dev \
           libflac-dev libogg-dev libvorbis-dev libvorbisenc2 libvorbisfile3 \
           libopenal-dev libpthread-stubs0-dev libfreetype-dev
 
