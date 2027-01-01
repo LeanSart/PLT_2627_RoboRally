@@ -2,6 +2,9 @@
 #include "engines/GameEngine.h"
 #include "render/RenderEngine.h"
 #include "ScreenManager.h"
+#include "state/Sauvegarde.h"
+#include "network/NetworkServer.h"
+#include "network/NetworkClient.h"
 #include <algorithm>
 #include <iostream>
 #include <map>
@@ -247,9 +250,11 @@ namespace screens {
             reinitialiserAnnonce(this);
             journal_.clear();
             stepTimer_ = 0.f;
-            localId_ = trouverProchainJoueurHumain(ctx.engine.getGameState());
-            synchroniserAnnonce(this, ctx.engine.getGameState(), localId_);
-            if (joueurLocal() == nullptr) {
+            if (ctx.role == render::RoleReseau::CLIENT && ctx.client) {
+                localId_ = ctx.client->getMyPlayerId();
+            } else if (ctx.role == render::RoleReseau::HOTE) {
+                localId_ = 1;
+            } else if (joueurLocal() == nullptr) {
                 for (const auto& j : ctx.engine.getGameState().joueurs) {
                     if (j && !j->estIA()) {
                         localId_ = j->getId();
@@ -257,6 +262,7 @@ namespace screens {
                     }
                 }
             }
+            synchroniserAnnonce(this, ctx.engine.getGameState(), localId_);
             ready = true;
         } catch (const std::exception& e) {
             std::cerr << "[Erreur] Impossible de demarrer la partie : " << e.what() << std::endl;
@@ -306,12 +312,19 @@ namespace screens {
  
         std::array<int, 5> indices{-1, -1, -1, -1, -1};
         for (int p : libres) indices[p] = selection_[p];
- 
+
+        if (ctx.role == render::RoleReseau::CLIENT && ctx.client) {
+            if (ctx.client->sendSubmitProg(indices)) {
+                selection_.clear();
+            }
+            return;
+        }
         if (ctx.engine.soumettreProgrammation(localId_, indices)) {
-            localId_ = trouverProchainJoueurHumain(ctx.engine.getGameState());
-            synchroniserAnnonce(this, ctx.engine.getGameState(), localId_);
-            selection_.assign(5, -1);
+            selection_.clear();
             stepTimer_ = 0.f;
+            if (ctx.role == render::RoleReseau::HOTE && ctx.server) {
+                ctx.server->broadcastState(ctx.engine);
+            }
         }
     }
  
@@ -592,36 +605,60 @@ namespace screens {
  
     void GameScreen::update(float dt) {
         if (!ready) return;
- 
-        collecterEvenements();
- 
+
+        // --- Mode CLIENT : on recoit l'etat et les evenements depuis l'hote ---
+        if (ctx.role == render::RoleReseau::CLIENT && ctx.client) {
+            for (const auto& msg : ctx.client->pollMessages()) {
+                if (msg.get("type", "").asString() == "STATE") {
+                    state::GameState vue = ctx.engine.getGameState();
+                    bool dummy = false;
+                    if (state::Sauvegarde::etatFromJson(msg["etat"], vue, dummy)) {
+                        ctx.engine.setGameState(std::move(vue));
+                    }
+                    for (const auto& o : msg["evenements"]) {
+                        const std::string nom = (o.get("joueur", -1).asInt() == -1)
+                                                    ? "Plateau"
+                                                    : nomJoueur(o.get("joueur", 0).asInt());
+                        journal_.push_back(nom + " : evenement #" + std::to_string(o.get("type", 0).asInt()));
+                        while (journal_.size() > MAX_JOURNAL) journal_.pop_front();
+                    }
+                }
+            }
+            if (!programmationLocaleEnCours()) selection_.clear();
+            return;
+        }
+
+        // --- Mode HOTE : traiter les actions recues des clients ---
+        bool dirty = false;
+        if (ctx.role == render::RoleReseau::HOTE && ctx.server) {
+            dirty |= ctx.server->updateGame(ctx.engine);
+        }
+
         const auto& st = ctx.engine.getGameState();
-        if (st.etatTour == state::EtatTour::PARTIE_TERMINEE) return;
- 
-        gererActionsAutomatiques();
- 
-        const int courant = trouverProchainJoueurHumain(ctx.engine.getGameState());
-        if (courant != localId_) {
-            localId_ = courant;
-            selection_.assign(5, -1);
+        if (st.etatTour != state::EtatTour::PARTIE_TERMINEE) {
+            gererActionsAutomatiques();
+
+            if (!programmationLocaleEnCours()) selection_.clear();
+
+            if (!programmationLocaleEnCours()) {
+                stepTimer_ += dt;
+                const bool execution = st.etatTour == state::EtatTour::EXECUTION_PHASES;
+                const float delai = execution ? DELAI_ETAPE : 0.15f;
+                if (stepTimer_ >= delai) {
+                    stepTimer_ = 0.f;
+                    ctx.engine.executerEtapeSuivante();
+                    dirty = true;
+                }
+            }
         }
-        synchroniserAnnonce(this, ctx.engine.getGameState(), courant);
- 
-        // Si ce n'est plus à nous de programmer, on vide la sélection
-        if (!programmationLocaleEnCours()) selection_.assign(5, -1);
- 
-        // En attente du joueur local : on ne fait pas avancer le moteur
-        if (programmationLocaleEnCours()) return;
- 
-        stepTimer_ += dt;
-        const bool execution = st.etatTour == state::EtatTour::EXECUTION_PHASES;
-        const float delai = execution ? DELAI_ETAPE : 0.15f;
-        if (stepTimer_ >= delai) {
-            stepTimer_ = 0.f;
-            // NB : si des dégâts laser attendent une validation (degatsEnAttenteValidation),
-            // le moteur reste bloqué tant que cette validation n'est pas faite (à brancher ici).
-            ctx.engine.executerEtapeSuivante();
+
+        // Diffuser AUX CLIENTS avant de vider les evenements !
+        if (ctx.role == render::RoleReseau::HOTE && ctx.server &&
+            (dirty || !ctx.engine.getEvenements().empty())) {
+            ctx.server->broadcastState(ctx.engine);
         }
+
+        collecterEvenements();
     }
  
     // ------------------------------------------------------------------

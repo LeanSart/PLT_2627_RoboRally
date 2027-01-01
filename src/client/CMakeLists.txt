@@ -4,6 +4,7 @@ set(client_target client)
 
 generate_dia_header("${PROJECT_SOURCE_DIR}/Dia/screens.dia")
 generate_dia_header("${PROJECT_SOURCE_DIR}/Dia/render.dia")
+generate_dia_header("${PROJECT_SOURCE_DIR}/Dia/network_client.dia" network)
 
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS *.cpp)
 list(REMOVE_ITEM client_sources "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")

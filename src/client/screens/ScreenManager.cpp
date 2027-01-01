@@ -3,6 +3,8 @@
 #include "ConfigScreen.h"
 #include "LoadScreen.h"
 #include "GameScreen.h"
+#include "MultiplayerScreen.h"
+#include "LobbyScreen.h"
 
 namespace screens {
 
@@ -48,6 +50,8 @@ namespace screens {
             case ScreenId::CONFIGURATION: return std::make_unique<ConfigScreen>(ctx);
             case ScreenId::CHARGEMENT:    return std::make_unique<LoadScreen>(ctx);
             case ScreenId::PARTIE:        return std::make_unique<GameScreen>(ctx);
+            case ScreenId::MULTIJOUEUR:   return std::make_unique<MultiplayerScreen>(ctx);
+            case ScreenId::LOBBY:         return std::make_unique<LobbyScreen>(ctx);
             default:                      return nullptr;
         }
     }

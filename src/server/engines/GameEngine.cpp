@@ -97,6 +97,10 @@ namespace engines {
         return state;
     }
 
+    void GameEngine::setGameState(state::GameState newState) {
+        state = std::move(newState);
+    }
+
     state::GameState GameEngine::getVuePourJoueur(int idJoueur) {
         return state.creerVuePourJoueur(idJoueur);
     }

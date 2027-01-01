@@ -23,30 +23,37 @@ add_custom_target(clean-headers
 #   inside the dia file.
 #
 function(generate_dia_header dia_file)
-  # Path to the .dia file used to generate the cpp headers
-  get_filename_component(namespace ${dia_file} NAME_WE)
-  
+  # Nom de base du fichier .dia (garantit un fichier .stamp unique)
+  get_filename_component(base_name ${dia_file} NAME_WE)
+
+  # Namespace optionnel en 2e argument (sinon = nom du fichier .dia)
+  if(ARGC GREATER 1)
+    set(namespace ${ARGV1})
+  else()
+    set(namespace ${base_name})
+  endif()
+
   # Path to the output directory
   set(output_dir ${CMAKE_CURRENT_SOURCE_DIR})
 
   # Stamp file that take care of the dependency chain
-  set(stamp ${PROJECT_BINARY_DIR}/generate_header_${namespace}.stamp)
+  set(stamp ${PROJECT_BINARY_DIR}/generate_header_${base_name}.stamp)
 
   # Custom command that generate the cpp headers and create the stamp file
   add_custom_command(
-    OUTPUT ${stamp}
-    COMMAND ${CMAKE_COMMAND} -E rm -f ${PROJECT_SOURCE_DIR}/src/*/${namespace}.h
-    COMMAND ${CMAKE_COMMAND} -E rm -f ${PROJECT_SOURCE_DIR}/src/*/${namespace}/*.h
-    COMMAND $<TARGET_FILE:dia2code> --debug 8 -ns ${namespace} -d ${output_dir} -t cpp ${dia_file}
-    COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
-    DEPENDS ${dia_file}
-    )
+          OUTPUT ${stamp}
+          COMMAND ${CMAKE_COMMAND} -E rm -f ${output_dir}/${namespace}.h
+          COMMAND ${CMAKE_COMMAND} -E rm -f ${output_dir}/${namespace}/*.h
+          COMMAND $<TARGET_FILE:dia2code> --debug 8 -ns ${namespace} -d ${output_dir} -t cpp ${dia_file}
+          COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
+          DEPENDS ${dia_file}
+  )
 
   # Create cmake intermediate target to generate the cpp headers
-  add_custom_target(generate-header-${namespace} DEPENDS ${stamp})
+  add_custom_target(generate-header-${base_name} DEPENDS ${stamp})
 
   # Add the intermediate target as a dependency of the global cmake target for header generation.
-  add_dependencies(generate-headers generate-header-${namespace})
+  add_dependencies(generate-headers generate-header-${base_name})
 endfunction()
 
 # vim: set sw=2 sts=2 et:
