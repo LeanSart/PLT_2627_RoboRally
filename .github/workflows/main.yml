@@ -9,7 +9,9 @@ on:
     branches: [ master, main]
   pull_request:
     branches: [ master, main]
-
+env:
+  SFML_VERSION: 2.6.2
+  SFML_INSTALL_DIR: /opt/sfml-2.6.2
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # This workflow contains a single job called "build"
@@ -29,13 +31,39 @@ jobs:
       run: |
         set -x
         sudo apt-get update
-        sudo apt-get install -yy libsfml-dev libboost-all-dev libmicrohttpd-dev libxml2-dev xvfb lcov gcovr
+        sudo apt-get install -yy \
+          libboost-all-dev libmicrohttpd-dev libxml2-dev xvfb lcov gcovr \
+          libx11-dev libxrandr-dev libudev-dev libgl1-mesa-dev \
+          libflac-dev libogg-dev libvorbis-dev libvorbisenc2 libvorbisfile3 \
+          libopenal-dev libpthread-stubs0-dev libfreetype-dev
 
     - name: switch to gcc-12 on linux
       run: |
         sudo apt install gcc-12 g++-12
         sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 100 --slave /usr/bin/g++ g++ /usr/bin/g++-12 --slave /usr/bin/gcov gcov /usr/bin/gcov-12
         sudo update-alternatives --set gcc /usr/bin/gcc-12
+
+    - name: Cache SFML 2.6.2
+      id: cache-sfml
+      uses: actions/cache@v4
+      with:
+        path: ${{ env.SFML_INSTALL_DIR }}
+        key: sfml-${{ env.SFML_VERSION }}-ubuntu-gcc12
+
+    - name: Install SFML 2.6.2
+      if: steps.cache-sfml.outputs.cache-hit != 'true'
+      run: |
+        set -x
+        curl -fsSL "https://github.com/SFML/SFML/archive/refs/tags/${SFML_VERSION}.tar.gz" -o /tmp/sfml.tar.gz
+        tar -xzf /tmp/sfml.tar.gz -C /tmp
+        cmake -S "/tmp/SFML-${SFML_VERSION}" -B /tmp/sfml-build \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX="${SFML_INSTALL_DIR}" \
+          -DBUILD_SHARED_LIBS=ON \
+          -DSFML_BUILD_DOC=OFF \
+          -DSFML_BUILD_EXAMPLES=OFF
+        cmake --build /tmp/sfml-build -j"$(nproc)"
+        sudo cmake --install /tmp/sfml-build
 
     # Run CMake
     - name: Prepare build directory
