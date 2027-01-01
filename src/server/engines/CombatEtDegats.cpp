@@ -25,7 +25,6 @@ namespace {
             case board::Orientation::SUD:   return board::Orientation::NORD;
             case board::Orientation::OUEST: return board::Orientation::EST;
         }
-        return board::Orientation::NORD;
     }
 } // namespace
 
@@ -96,7 +95,7 @@ void CombatEtDegats::appliquerDegats(ContexteMoteur& ctx, players::Joueur& joueu
 
     for (int idxPhase : nouveauxVerrous) {
         if (t2b.horsTensionActif && !ctx.paquetProgramme.estVide()) {
-            t2b.poserCarte(idxPhase, ctx.paquetProgramme.piocherUne());
+            t2b.poserCarte(idxPhase, ctx.paquetProgramme.piocherUne(),true);
             t2b.revelerRegistre(idxPhase);
         }
         ctx.evenements.push_back({state::TypeEvenement::REGISTRE_VERROUILLE, joueur.getId(), r.getPosition(), r.getPosition(), r.getDirection(), idxPhase + 1});

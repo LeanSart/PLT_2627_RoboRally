@@ -19,8 +19,13 @@ int TableauDeBord::nbCartesADistribuer() const {
     return std::max(0, 9 - Point_2_degat);
 }
 
-bool TableauDeBord::poserCarte(int phaseIdx, const CarteProgramme& carte) {
-    if (phaseIdx < 0 || phaseIdx >= 5 || registresVerrouilles[phaseIdx]) return false;
+bool TableauDeBord::poserCarte(int phaseIdx, const CarteProgramme& carte, bool autoriserVerrouille) {
+    if (phaseIdx < 0 || phaseIdx >= 5)
+        return false;
+
+    if (registresVerrouilles[phaseIdx] && !autoriserVerrouille)
+        return false;
+
     registres[phaseIdx] = carte;
     return true;
 }

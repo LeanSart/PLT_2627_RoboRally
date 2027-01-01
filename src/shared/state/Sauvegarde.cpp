@@ -40,27 +40,23 @@ namespace state {
             add(players::TypeMouvement::AVANCER_1_CASE,   18, 490, 10);
             add(players::TypeMouvement::AVANCER_2_CASES,  12, 670, 10);
             add(players::TypeMouvement::AVANCER_3_CASES,  6, 790, 10);
-            return cartes;
-        }
+            return cartes;}
 
         Json::Value posToJson(board::Position p) {
             Json::Value v(Json::objectValue);
             v["x"] = p.PosX;
             v["y"] = p.PosY;
-            return v;
-        }
+            return v;}
 
         board::Position posFromJson(const Json::Value& v) {
-            return board::Position{v.get("x", 0).asInt(), v.get("y", 0).asInt()};
-        }
+            return board::Position{v.get("x", 0).asInt(), v.get("y", 0).asInt()};}
 
         Json::Value carteToJson(const players::CarteProgramme& c) {
             Json::Value v(Json::objectValue);
             v["id"] = c.id;
             v["type"] = static_cast<int>(c.type);
             v["vitesse"] = c.vitesse;
-            return v;
-        }
+            return v;}
 
         players::CarteProgramme carteFromJson(const Json::Value& v) {
             return {

@@ -2,6 +2,6 @@
     "name": "Coffre-fort",
     "width": 12,
     "height": 12,
-    "grid": "",
-    "flags": [[],[],[]]
+    "grid": "aE_cN aE aE_bN aE_kN aE_bN aE aE_kN aE_bN aE aE_bN aE_fN aE aE_qN aE_kE aE_kE aE_mE aE aE_bW_tW aE_kN aE aE aE aE_fN aE aE_fS_bW aE aE aE_zN aE aE_bS aE_bS_uS aE aE_zN aE aE_fN aE_bE aE_jE aE_gE aE aE aE aE aE aE aE aE aE_fN aE aE_bW_vW aE_fS aE aE aE_bN_bW aE aE aE_bN_bE aE aE aE aE_bE_vE aE aE_fS aE_bE aE aE aE_dN aE_dN aE aE aE_bW_uW aE aE aE aE_fS aE_bE_uE aE aE aE_dN aE_dN aE aE aE_bW_tW aE_gN aE_fE aE_bW_vW aE_fS aE aE aE_bW_bS aE aE aE_bE_bS aE aE aE_fN aE_bE_vE aE_fW aE_qN aE_bN aE aE aE aE aE aE aE aE_fN aE aE_bW aE aE aE_zN aE aE_bN aE_bN_uN aE aE_zN aE aE_fN aE_bE aE_fE aE_gE aE aE aE aE aE_gN aE_fE aE_fE aE_fE aE_hE aE aE aE_fS aE_bS_vS aE aE_bS aE aE_fN aE_bS aE aE_bS aE aE_cN",
+    "flags": [[7,4],[5,12],[9,6]]
 }

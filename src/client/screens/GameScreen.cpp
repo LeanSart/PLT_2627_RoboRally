@@ -5,8 +5,17 @@
 #include <algorithm>
 #include <iostream>
 #include <map>
+#include <optional>
 #include <set>
 #include <sstream>
+#include <utility>
+
+namespace ia {
+    std::optional<std::pair<board::Position, board::Orientation>> choisirRespawnDifficile(
+        const players::JoueurIA& joueur,
+        const board::Plateau& plateau,
+        const std::vector<std::pair<board::Position, std::vector<board::Orientation>>>& options);
+}
 
 namespace screens {
     namespace {
@@ -70,6 +79,54 @@ namespace screens {
     std::set<int>& horsTensionDemandes(const GameScreen* self) {
         static std::map<const GameScreen*, std::set<int>> parEcran;
         return parEcran[self];
+    }
+
+    struct EtatAnnonce {
+        bool visible = false;
+        int joueurAnnonce = -1;
+        int dernierTour = -1;
+    };
+
+    EtatAnnonce& etatAnnonce(const GameScreen* self) {
+        static std::map<const GameScreen*, EtatAnnonce> parEcran;
+        return parEcran[self];
+    }
+
+    void reinitialiserAnnonce(const GameScreen* self) {
+        etatAnnonce(self) = EtatAnnonce{};
+    }
+
+    void synchroniserAnnonce(const GameScreen* self, const state::GameState& st, int courant) {
+        auto& a = etatAnnonce(self);
+        if (st.etatTour != state::EtatTour::PROGRAMMATION || courant < 0) {
+            a.visible = false;
+            a.joueurAnnonce = -1;
+            return;
+        }
+        if (a.joueurAnnonce != courant || a.dernierTour != st.numeroTour) {
+            a.visible = true;
+            a.joueurAnnonce = courant;
+            a.dernierTour = st.numeroTour;
+        }
+    }
+
+    sf::FloatRect rectBoutonAnnonce() {
+        constexpr float w = 260.f;
+        constexpr float h = 65.f;
+        return {HAND_LEFT + (HAND_W - w) / 2.f, HAND_TOP + 400.f, w, h};
+    }
+
+    void drawTextCentered(sf::RenderWindow& w, const sf::Font& font, const std::string& s,
+                          float cx, float cy, unsigned size, sf::Color color) {
+        sf::Text t;
+        t.setFont(font);
+        t.setString(sf::String::fromUtf8(s.begin(), s.end()));
+        t.setCharacterSize(size);
+        t.setFillColor(color);
+        const sf::FloatRect b = t.getLocalBounds();
+        t.setOrigin(b.left + b.width / 2.f, b.top + b.height / 2.f);
+        t.setPosition(cx, cy);
+        w.draw(t);
     }
 
     sf::FloatRect rectBoutonHorsTension() {
@@ -187,9 +244,11 @@ namespace screens {
             //ctx.engine.startGame();
             selection_.assign(5, -1);
             horsTensionDemandes(this).clear();
+            reinitialiserAnnonce(this);
             journal_.clear();
             stepTimer_ = 0.f;
             localId_ = trouverProchainJoueurHumain(ctx.engine.getGameState());
+            synchroniserAnnonce(this, ctx.engine.getGameState(), localId_);
             if (joueurLocal() == nullptr) {
                 for (const auto& j : ctx.engine.getGameState().joueurs) {
                     if (j && !j->estIA()) {
@@ -250,6 +309,7 @@ namespace screens {
  
         if (ctx.engine.soumettreProgrammation(localId_, indices)) {
             localId_ = trouverProchainJoueurHumain(ctx.engine.getGameState());
+            synchroniserAnnonce(this, ctx.engine.getGameState(), localId_);
             selection_.assign(5, -1);
             stepTimer_ = 0.f;
         }
@@ -306,7 +366,25 @@ namespace screens {
             ctx.goTo(ScreenId::TITRE);
  
         if (!ready || !programmationLocaleEnCours()) return;
- 
+
+        auto& annonce = etatAnnonce(this);
+        if (annonce.visible) {
+            if (event.type == sf::Event::KeyPressed &&
+                (event.key.code == sf::Keyboard::Return || event.key.code == sf::Keyboard::Space)) {
+                annonce.visible = false;
+                return;
+            }
+            if (event.type == sf::Event::MouseButtonPressed &&
+                event.mouseButton.button == sf::Mouse::Left) {
+                const float mx = static_cast<float>(event.mouseButton.x);
+                const float my = static_cast<float>(event.mouseButton.y);
+                if (contient(rectBoutonAnnonce(), mx, my)) {
+                    annonce.visible = false;
+                }
+            }
+            return;
+        }
+
         if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Return) {
             valider();
             return;
@@ -472,10 +550,13 @@ namespace screens {
                 }
             }
         } else if (etat == state::EtatTour::DECLARATION_HORS_TENSION) {
+            auto& demandes = horsTensionDemandes(this);
             for (const auto& j : joueursCopy) {
                 if (!j || !j->peutProgrammer() || j->aDeclareHorsTension) continue;
-                ctx.engine.declarerHorsTension(j->getId(), j->estIA() ? j->choisirHorsTension() : false);
+                const bool actif = j->estIA() ? j->choisirHorsTension() : (demandes.erase(j->getId()) > 0);
+                ctx.engine.declarerHorsTension(j->getId(), actif);
             }
+            demandes.clear();
         } else if (etat == state::EtatTour::MAINTIEN_HORS_TENSION) {
             for (const auto& j : joueursCopy) {
                 if (!j || j->estElimine() || j->aReponduMaintienHorsTension) continue;
@@ -487,6 +568,21 @@ namespace screens {
                 if (!j || !j->enAttenteRespawn) continue;
                 auto pos = ctx.engine.getPositionsRespawnValides(id);
                 if (pos.empty()) continue;
+
+                if (const auto* jIA = dynamic_cast<const players::JoueurIA*>(j);
+                    jIA && jIA->getNiveau() == players::NiveauIA::Difficile) {
+                    std::vector<std::pair<board::Position, std::vector<board::Orientation>>> options;
+                    options.reserve(pos.size());
+                    for (const auto& p : pos) {
+                        auto dirs = ctx.engine.getDirectionsRespawnValides(id, p);
+                        if (!dirs.empty()) options.emplace_back(p, std::move(dirs));
+                    }
+                    if (auto choix = ia::choisirRespawnDifficile(*jIA, st.plateau, options)) {
+                        ctx.engine.choisirRespawn(id, choix->first, choix->second, false);
+                        continue;
+                    }
+                }
+
                 auto dirs = ctx.engine.getDirectionsRespawnValides(id, pos.front());
                 if (dirs.empty()) continue;
                 ctx.engine.choisirRespawn(id, pos.front(), dirs.front(), false);
@@ -509,6 +605,7 @@ namespace screens {
             localId_ = courant;
             selection_.assign(5, -1);
         }
+        synchroniserAnnonce(this, ctx.engine.getGameState(), courant);
  
         // Si ce n'est plus à nous de programmer, on vide la sélection
         if (!programmationLocaleEnCours()) selection_.assign(5, -1);
@@ -600,7 +697,7 @@ namespace screens {
         int rangAdverse = 1;
 
         for (const auto& j : joueurs) {
-            if (!j || j->getId() == localId_) continue;
+            if (!j) continue;
             const bool estTop = (j->getId() == topId);
             const sf::FloatRect p = rectPanneauAdverse(estTop ? 0 : rangAdverse++);
             const auto t = j->getTableau();
@@ -719,6 +816,59 @@ namespace screens {
         fond.setOutlineColor(GRIS);
         w.draw(fond);
 
+        const int idRobot = j->getRobot().getIdJoueur() > 0 ? j->getRobot().getIdJoueur() : j->getId();
+        const sf::Color accent = couleurJoueur(idRobot);
+
+        if (etatAnnonce(this).visible) {
+            const float cx = HAND_LEFT + HAND_W / 2.f;
+            const std::string avant = "C'est au tour de ";
+            const std::string nom = j->getName();
+            const std::string apres = " de programmer";
+            const unsigned tailleMsg = 26;
+
+            sf::Text tAvant(sf::String::fromUtf8(avant.begin(), avant.end()), ctx.font, tailleMsg);
+            sf::Text tNom(sf::String::fromUtf8(nom.begin(), nom.end()), ctx.font, tailleMsg);
+            sf::Text tApres(sf::String::fromUtf8(apres.begin(), apres.end()), ctx.font, tailleMsg);
+            tAvant.setFillColor(BLANC);
+            tNom.setFillColor(accent);
+            tApres.setFillColor(BLANC);
+
+            const float wAvant = tAvant.findCharacterPos(tAvant.getString().getSize()).x;
+            const float wNom = tNom.findCharacterPos(tNom.getString().getSize()).x;
+            const float wApres = tApres.findCharacterPos(tApres.getString().getSize()).x;
+            const float totalW = wAvant + wNom + wApres;
+            const float msgY = HAND_TOP + 280.f;
+
+            if (totalW <= HAND_W - 60.f) {
+                const float x0 = cx - totalW / 2.f;
+                tAvant.setPosition(x0, msgY);
+                tNom.setPosition(x0 + wAvant, msgY);
+                tApres.setPosition(x0 + wAvant + wNom, msgY);
+                w.draw(tAvant);
+                w.draw(tNom);
+                w.draw(tApres);
+            } else {
+                drawTextCentered(w, ctx.font, "C'est au tour de", cx, msgY - 40.f, tailleMsg, BLANC);
+                drawTextCentered(w, ctx.font, nom, cx, msgY, tailleMsg + 4, accent);
+                drawTextCentered(w, ctx.font, "de programmer", cx, msgY + 42.f, tailleMsg, BLANC);
+            }
+
+            const sf::FloatRect b = rectBoutonAnnonce();
+            const sf::Vector2i mouse = sf::Mouse::getPosition(w);
+            const bool survol = contient(b, static_cast<float>(mouse.x), static_cast<float>(mouse.y));
+
+            sf::RectangleShape btn({b.width, b.height});
+            btn.setPosition(b.left, b.top);
+            btn.setFillColor(survol ? sf::Color(55, 190, 88) : sf::Color(40, 160, 70));
+            btn.setOutlineThickness(2.f);
+            btn.setOutlineColor(BLANC);
+            w.draw(btn);
+
+            drawTextCentered(w, ctx.font, "Programmer",
+                             b.left + b.width / 2.f, b.top + b.height / 2.f, 24, BLANC);
+            return;
+        }
+
         const auto libres = phasesLibres();
         int nbPlaces = 0;
         if (selection_.size() == 5) {
@@ -726,12 +876,11 @@ namespace screens {
                 if (selection_[p] >= 0) ++nbPlaces;
             }
         }
-        const int idRobot = j->getRobot().getIdJoueur() > 0 ? j->getRobot().getIdJoueur() : j->getId();
         sf::Text nomText;
         nomText.setFont(ctx.font);
         nomText.setString(j->getName());
         nomText.setCharacterSize(18);
-        nomText.setFillColor(couleurJoueur(idRobot));
+        nomText.setFillColor(accent);
         nomText.setPosition(HAND_LEFT + 20.f, HAND_TOP + 18.f);
         w.draw(nomText);
 

@@ -126,22 +126,24 @@ void LoadScreen::refreshSelectionVisuals() {
     }
 }
 
-void LoadScreen::loadSelectedGame() {
-    if (selectedIndex < 0 || selectedIndex >= static_cast<int>(saveSlots.size())) {
-        std::cerr << "[Info] Aucune sauvegarde selectionnee." << std::endl;
-        return;
+    void LoadScreen::loadSelectedGame() {
+        if (selectedIndex < 0 || selectedIndex >= static_cast<int>(saveSlots.size())) {
+            std::cerr << "[Info] Aucune sauvegarde selectionnee." << std::endl;
+            return;
+        }
+
+        const file::path& file_path = saveSlots[selectedIndex]->filepath;
+        std::cout << "[Load] index=" << selectedIndex
+                << " label=\"" << saveSlots[selectedIndex]->displayName << "\""
+                << " path=\"" << file_path.string() << "\"" << std::endl;
+
+        if (ctx.engine.load(file_path)) {
+            ctx.goTo(ScreenId::PARTIE);
+            return;
+        }
+
+        std::cerr << "[Erreur] Sauvegarde corrompue ou invalide : " << file_path.string() << std::endl;
     }
-
-    const file::path& file_path = saveSlots[selectedIndex]->filepath;
-
-    // Charge directement la partie sans ouvrir le fichier en écriture !
-    if (ctx.engine.load(file_path)) {
-        ctx.goTo(ScreenId::PARTIE);
-        return;
-    }
-
-    std::cerr << "[Erreur] Sauvegarde corrompue ou invalide : " << file_path.string() << std::endl;
-}
 
 void LoadScreen::handleEvent(const sf::Event& event) {
     if (event.type == sf::Event::MouseWheelScrolled &&
@@ -157,12 +159,18 @@ void LoadScreen::handleEvent(const sf::Event& event) {
         event.mouseButton.button == sf::Mouse::Left) {
         const sf::Vector2f p = ctx.window.mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
 
-        // Clic sur une des sauvegardes
-        for (size_t i = 0; i < saveSlots.size(); ++i) {
-            if (saveSlots[i]->bouton.contient(p)) {
-                selectedIndex = static_cast<int>(i);
-                refreshSelectionVisuals();
-                break;
+        // Clic sur une des sauvegardes : utiliser la vue de liste (prend en compte scrollOffset)
+        if (listZone.contains(p)) {
+            const sf::Vector2f listMouse = ctx.window.mapPixelToCoords(
+                {event.mouseButton.x, event.mouseButton.y},
+                createListView(ctx.window)
+            );
+            for (size_t i = 0; i < saveSlots.size(); ++i) {
+                if (saveSlots[i]->bouton.contient(listMouse)) {
+                    selectedIndex = static_cast<int>(i);
+                    refreshSelectionVisuals();
+                    break;
+                }
             }
         }
 

@@ -2,6 +2,6 @@
     "name": "Croix",
     "width": 12,
     "height": 12,
-    "grid": "",
-    "flags": [[],[],[]]
+    "grid": "aE aE_fS aE_bN aE aE_bN_bW aE_fS aE_fN aE_bN aE aE_bN aE_fN aE_zN aE aE_hS aE_fE aE_fE aE_fE aE_iS aE_fN aE aE aE_zN aE_gW aE_fW aE_bW aE aE aE aE aE_fS aE_fN aE aE aE_bW aE aE_cW_bE aE aE aE_zN aE_bW aE_bE_vE aE_fS aE_fN aE_bE_bS aE aE_bE_vE aE aE aE_bW aE_bS aE_dW aE aE_bE_bS aE_fS aE_gW aE_hN aE aE aE aE_bE_bE_bN aE_fW aE_fW aE_fW aE_fW aE_fW aE_gS aE_zN aE_gW aE_fW aE_fW aE_fW aE_fW aE_fE aE_fE aE_fE aE_fE aE_gE aE_zN aE_zN aE_zN aE_gN aE_fE aE_fE aE_fE aE_bW aE aE_bN aE aE_hS aE_gE aE_zN aE_gN aE_hE aE_zN aE_zN aE_bE aE aE aE aE_bN_xN aE_bN_bE aE_fS aE_gN aE_hE aE_bW aE_dW aE_bN_bW aE aE_bW aE aE_zN aE aE aE_fS aE_fN aE_bN_vN aE aE aE aE_bE aE_fE aE_gE aE aE_bS aE aE_fS aE_iN aE_fW aE_fW aE_fW aE_hN aE aE_cW aE_fS aE_bS aE aE_bS aE_fS aE_fN aE_bS aE aE_bS aE_fN aE",
+    "flags": [[2,3],[11,10],[3,9]]
 }

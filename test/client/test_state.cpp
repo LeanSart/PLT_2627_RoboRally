@@ -24,7 +24,9 @@ BOOST_AUTO_TEST_CASE(TrouverJoueurEtGetRobotEn) {
     players::Joueur j3(t3, board::Robot(3, {6, 6}, board::Orientation::EST));
     j3.setId(3);
 
-    gs.joueurs = {j1, j2, j3};
+    gs.joueurs = {std::make_shared<players::Joueur>(j1),
+    std::make_shared<players::Joueur>(j2),
+    std::make_shared<players::Joueur>(j3)};
 
     BOOST_REQUIRE(gs.trouverJoueur(1) != nullptr);
     BOOST_CHECK_EQUAL(gs.trouverJoueur(1)->getId(), 1);
@@ -56,7 +58,8 @@ BOOST_AUTO_TEST_CASE(CreerVuePourJoueurMasqueAdversaires) {
     j2.setId(2);
     j2.setMain({{30, players::TypeMouvement::TOURNER_A_DROITE, 300, true}});
 
-    gs.joueurs = {j1, j2};
+    gs.joueurs = {std::make_shared<players::Joueur>(j1),
+    std::make_shared<players::Joueur>(j2)};
 
     auto vue = gs.creerVuePourJoueur(1);
     // Joueur 1 garde sa main et sa carte
