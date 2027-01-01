@@ -4,7 +4,7 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "../../src/client/state/GameState.h"
+#include "../../src/shared/state/GameState.h"
 
 BOOST_AUTO_TEST_SUITE(StateSuite)
 

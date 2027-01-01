@@ -1,8 +1,8 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/players/PaquetCartes.h"
-#include "../../../src/client/players/CarteProgramme.h"
-#include "../../../src/client/players/TypeMouvement.h"
+#include "../../../src/shared/players/PaquetCartes.h"
+#include "../../../src/shared/players/CarteProgramme.h"
+#include "../../../src/shared/players/TypeMouvement.h"
 
 #include <set>
 #include <vector>

@@ -4,12 +4,12 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "../../src/client/engines/AppContext.h"
-#include "../../src/client/engines/GameEngine.h"
-#include "../../src/client/engines/CombatEtDegats.h"
-#include "../../src/client/engines/MouvementPlateau.h"
-#include "../../src/client/engines/ContexteMoteur.h"
-#include "../../src/client/engines/EvenementJeu.h"
+#include "../../src/client/render/AppContext.h"
+#include "../../src/server/engines/GameEngine.h"
+#include "../../src/server/engines/CombatEtDegats.h"
+#include "../../src/server/engines/MouvementPlateau.h"
+#include "../../src/server/engines/ContexteMoteur.h"
+#include "../../src/shared/state/EvenementJeu.h"
 
 #include <cstdio>
 #include <fstream>
@@ -29,7 +29,7 @@ BOOST_AUTO_TEST_SUITE(EnginesSuite)
 BOOST_AUTO_TEST_CASE(MouvementsPousseeMursPuitsEtTapis) {
     state::GameState gs;
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     // Deux robots alignes : J1 en (2,5) pousse J2 en (2,4) vers le NORD
@@ -104,7 +104,7 @@ BOOST_AUTO_TEST_CASE(MouvementsPousseeMursPuitsEtTapis) {
 BOOST_AUTO_TEST_CASE(TapisCollisionsViragesEtChutes) {
     state::GameState gs;
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     // Collision de J1 (4,5 -> EST -> 5,5) et J2 (6,5 -> OUEST -> 5,5) : les deux restent immobiles
@@ -146,7 +146,7 @@ BOOST_AUTO_TEST_CASE(CombatLasersMursDegatsHorsTensionEtRespawn) {
     state::GameState gs;
     players::PaquetCartes<players::CarteProgramme> paquet;
     paquet.initialiser({{1, players::TypeMouvement::AVANCER_1_CASE, 100, true}});
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     // Laser triple sur (1,1) vers EST touche J1 en (3,1)
@@ -330,9 +330,9 @@ BOOST_AUTO_TEST_CASE(GameEngineLoadJson) {
 BOOST_AUTO_TEST_CASE(AppContext) {
 sf::RenderWindow w;
 sf::Font f;
-engines::RenderEngine r;
+render::RenderEngine r;
 engines::GameEngine g(state::GameState{});
-engines::AppContext ctx{w,f,r,g};
+render::AppContext ctx{w,f,r,g};
 ctx.goTo(screens::ScreenId::PARTIE);
 BOOST_CHECK_EQUAL(ctx.requested, screens::ScreenId::PARTIE);
 }

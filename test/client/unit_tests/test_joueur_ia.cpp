@@ -1,18 +1,18 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/players/JoueurIA.h"
-#include "../../../src/client/players/Joueur.h"
-#include "../../../src/client/players/NiveauIA.h"
-#include "../../../src/client/players/TableauDeBord.h"
-#include "../../../src/client/players/CarteProgramme.h"
-#include "../../../src/client/players/TypeMouvement.h"
-#include "../../../src/client/board/Plateau.h"
-#include "../../../src/client/board/Robot.h"
-#include "../../../src/client/board/Position.h"
-#include "../../../src/client/board/Orientation.h"
-#include "../../../src/client/board/TypeCase.h"
-#include "../../../src/client/board/Drapeau.h"
-#include "../../../src/client/engines/GameEngine.h"
+#include "../../../src/shared/players/JoueurIA.h"
+#include "../../../src/shared/players/Joueur.h"
+#include "../../../src/shared/players/NiveauIA.h"
+#include "../../../src/shared/players/TableauDeBord.h"
+#include "../../../src/shared/players/CarteProgramme.h"
+#include "../../../src/shared/players/TypeMouvement.h"
+#include "../../../src/shared/board/Plateau.h"
+#include "../../../src/shared/board/Robot.h"
+#include "../../../src/shared/board/Position.h"
+#include "../../../src/shared/board/Orientation.h"
+#include "../../../src/shared/board/TypeCase.h"
+#include "../../../src/shared/board/Drapeau.h"
+#include "../../../src/server/engines/GameEngine.h"
 
 #include <array>
 #include <memory>

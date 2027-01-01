@@ -1,7 +1,7 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/board/Drapeau.h"
-#include "../../../src/client/board/Position.h"
+#include "../../../src/shared/board/Drapeau.h"
+#include "../../../src/shared/board/Position.h"
 
 #include <vector>
 

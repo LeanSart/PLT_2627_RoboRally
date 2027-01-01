@@ -1,7 +1,7 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/board/Position.h"
-#include "../../../src/client/board/Orientation.h"
+#include "../../../src/shared/board/Position.h"
+#include "../../../src/shared/board/Orientation.h"
 
 BOOST_AUTO_TEST_SUITE(PositionUnitSuite)
 

@@ -1,7 +1,7 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/file/path.h"
-#include "../../../src/client/file/file.h"
+#include "../../../src/shared/file/path.h"
+#include "../../../src/shared/file/file.h"
 
 #include <algorithm>
 #include <cctype>

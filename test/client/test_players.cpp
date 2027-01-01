@@ -4,12 +4,12 @@
 
 #include <boost/test/unit_test.hpp>
 
-#include "../../src/client/players/TableauDeBord.h"
-#include "../../src/client/players/Joueur.h"
-#include "../../src/client/players/JoueurIA.h"
-#include "../../src/client/players/NiveauIA.h"
-#include "../../src/client/players/CarteProgramme.h"
-#include "../../src/client/players/PaquetCartes.h"
+#include "../../src/shared/players/TableauDeBord.h"
+#include "../../src/shared/players/Joueur.h"
+#include "../../src/shared/players/JoueurIA.h"
+#include "../../src/shared/players/NiveauIA.h"
+#include "../../src/shared/players/CarteProgramme.h"
+#include "../../src/shared/players/PaquetCartes.h"
 
 BOOST_AUTO_TEST_SUITE(PlayersSuite)
 

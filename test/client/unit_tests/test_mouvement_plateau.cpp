@@ -1,20 +1,20 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/engines/MouvementPlateau.h"
-#include "../../../src/client/engines/ContexteMoteur.h"
-#include "../../../src/client/engines/EvenementJeu.h"
-#include "../../../src/client/engines/TypeEvenement.h"
-#include "../../../src/client/state/GameState.h"
-#include "../../../src/client/players/Joueur.h"
-#include "../../../src/client/players/TableauDeBord.h"
-#include "../../../src/client/players/PaquetCartes.h"
-#include "../../../src/client/players/CarteProgramme.h"
-#include "../../../src/client/players/TypeMouvement.h"
-#include "../../../src/client/board/Plateau.h"
-#include "../../../src/client/board/Robot.h"
-#include "../../../src/client/board/Position.h"
-#include "../../../src/client/board/Orientation.h"
-#include "../../../src/client/board/TypeCase.h"
+#include "../../../src/server/engines/MouvementPlateau.h"
+#include "../../../src/server/engines/ContexteMoteur.h"
+#include "../../../src/shared/state/EvenementJeu.h"
+#include "../../../src/shared/state/TypeEvenement.h"
+#include "../../../src/shared/state/GameState.h"
+#include "../../../src/shared/players/Joueur.h"
+#include "../../../src/shared/players/TableauDeBord.h"
+#include "../../../src/shared/players/PaquetCartes.h"
+#include "../../../src/shared/players/CarteProgramme.h"
+#include "../../../src/shared/players/TypeMouvement.h"
+#include "../../../src/shared/board/Plateau.h"
+#include "../../../src/shared/board/Robot.h"
+#include "../../../src/shared/board/Position.h"
+#include "../../../src/shared/board/Orientation.h"
+#include "../../../src/shared/board/TypeCase.h"
 
 #include <array>
 #include <memory>
@@ -49,7 +49,7 @@ state::GameState makeState(int phase = 1) {
     return gs;
 }
 
-int compterEvenements(const std::vector<engines::EvenementJeu>& evs, engines::TypeEvenement type) {
+int compterEvenements(const std::vector<state::EvenementJeu>& evs, state::TypeEvenement type) {
     int count = 0;
     for (const auto& e : evs) {
         if (e.type == type) ++count;
@@ -64,7 +64,7 @@ BOOST_AUTO_TEST_SUITE(MouvementPlateauUnitSuite)
 BOOST_AUTO_TEST_CASE(OrientationSelonCarteEtEvenements) {
     state::GameState gs = makeState();
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     auto j1 = makeJoueur(1, {5, 5}, board::Orientation::NORD);
@@ -75,7 +75,7 @@ BOOST_AUTO_TEST_CASE(OrientationSelonCarteEtEvenements) {
     BOOST_CHECK_EQUAL(j1->getRobot().getPosition().PosX, 5);
     BOOST_CHECK_EQUAL(j1->getRobot().getPosition().PosY, 5);
     BOOST_REQUIRE_EQUAL(evs.size(), 1u);
-    BOOST_CHECK_EQUAL(evs[0].type, engines::TypeEvenement::ROBOT_PIVOTE);
+    BOOST_CHECK_EQUAL(evs[0].type, state::TypeEvenement::ROBOT_PIVOTE);
     BOOST_CHECK_EQUAL(evs[0].idJoueur, 1);
     BOOST_CHECK_EQUAL(evs[0].direction, board::Orientation::EST);
     BOOST_CHECK_EQUAL(evs[0].valeur, +1);
@@ -83,14 +83,14 @@ BOOST_AUTO_TEST_CASE(OrientationSelonCarteEtEvenements) {
     engines::MouvementPlateau::deplacerSelonCarte(ctx, *j1, players::TypeMouvement::TOURNER_A_GAUCHE);
     BOOST_CHECK_EQUAL(j1->getRobot().getDirection(), board::Orientation::NORD);
     BOOST_REQUIRE_EQUAL(evs.size(), 2u);
-    BOOST_CHECK_EQUAL(evs[1].type, engines::TypeEvenement::ROBOT_PIVOTE);
+    BOOST_CHECK_EQUAL(evs[1].type, state::TypeEvenement::ROBOT_PIVOTE);
     BOOST_CHECK_EQUAL(evs[1].direction, board::Orientation::NORD);
     BOOST_CHECK_EQUAL(evs[1].valeur, -1);
 
     engines::MouvementPlateau::deplacerSelonCarte(ctx, *j1, players::TypeMouvement::DEMI_TOUR);
     BOOST_CHECK_EQUAL(j1->getRobot().getDirection(), board::Orientation::SUD);
     BOOST_REQUIRE_EQUAL(evs.size(), 3u);
-    BOOST_CHECK_EQUAL(evs[2].type, engines::TypeEvenement::ROBOT_PIVOTE);
+    BOOST_CHECK_EQUAL(evs[2].type, state::TypeEvenement::ROBOT_PIVOTE);
     BOOST_CHECK_EQUAL(evs[2].direction, board::Orientation::SUD);
     BOOST_CHECK_EQUAL(evs[2].valeur, +2);
 
@@ -122,7 +122,7 @@ BOOST_AUTO_TEST_CASE(DeplacementsAvancerReculerEtObstacles) {
     for (const auto& c : cas) {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto j = makeJoueur(1, {5, 5}, c.dir);
@@ -132,14 +132,14 @@ BOOST_AUTO_TEST_CASE(DeplacementsAvancerReculerEtObstacles) {
         BOOST_CHECK_EQUAL(j->getRobot().getPosition().PosX, c.endX);
         BOOST_CHECK_EQUAL(j->getRobot().getPosition().PosY, c.endY);
         BOOST_CHECK_EQUAL(j->getRobot().getDirection(), c.dir); // direction conservee
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DEPLACE), c.nbDeplacements);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DEPLACE), c.nbDeplacements);
     }
 
     // 2. AVANCER_3_CASES stoppe par un mur a mi-chemin (entre y=5 et y=4)
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         gs.plateau.Grille[4][5].ajouterElement(board::TypeCase::MUR, board::Orientation::SUD);
@@ -150,14 +150,14 @@ BOOST_AUTO_TEST_CASE(DeplacementsAvancerReculerEtObstacles) {
         BOOST_CHECK_EQUAL(j->getRobot().getPosition().PosX, 5);
         BOOST_CHECK_EQUAL(j->getRobot().getPosition().PosY, 5);
         BOOST_CHECK(!j->getRobot().estDetruit());
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DEPLACE), 1);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DEPLACE), 1);
     }
 
     // 3. AVANCER_3_CASES interrompu par un puits a l'etape 2 : pas d'etape 3
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         gs.plateau.Grille[4][5].ajouterElement(board::TypeCase::WELL, board::Orientation::NORD);
@@ -168,15 +168,15 @@ BOOST_AUTO_TEST_CASE(DeplacementsAvancerReculerEtObstacles) {
         BOOST_CHECK(j->getRobot().estDetruit());
         BOOST_CHECK_EQUAL(j->getRobot().getPosition().PosY, 4);
         BOOST_CHECK_EQUAL(j->getTableau().getVies(), 2);
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DEPLACE), 2);
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DETRUIT), 1);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DEPLACE), 2);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DETRUIT), 1);
     }
 
     // 4. AVANCER_3_CASES sortant du bord du plateau a l'etape 2
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto j = makeJoueur(1, {1, 5}, board::Orientation::OUEST, 3);
@@ -185,8 +185,8 @@ BOOST_AUTO_TEST_CASE(DeplacementsAvancerReculerEtObstacles) {
         engines::MouvementPlateau::deplacerSelonCarte(ctx, *j, players::TypeMouvement::AVANCER_3_CASES);
         BOOST_CHECK(j->getRobot().estDetruit());
         BOOST_CHECK_EQUAL(j->getRobot().getPosition().PosX, -1);
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DEPLACE), 2);
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DETRUIT), 1);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DEPLACE), 2);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DETRUIT), 1);
     }
 }
 
@@ -195,7 +195,7 @@ BOOST_AUTO_TEST_CASE(PousseesEnChaineMursPuitsEtRobotsInactifs) {
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto j1 = makeJoueur(1, {3, 6}, board::Orientation::NORD);
@@ -207,8 +207,8 @@ BOOST_AUTO_TEST_CASE(PousseesEnChaineMursPuitsEtRobotsInactifs) {
         BOOST_CHECK_EQUAL(j1->getRobot().getPosition().PosY, 5);
         BOOST_CHECK_EQUAL(j2->getRobot().getPosition().PosY, 4);
         BOOST_CHECK_EQUAL(j3->getRobot().getPosition().PosY, 3);
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_POUSSE), 2);
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DEPLACE), 3);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_POUSSE), 2);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DEPLACE), 3);
 
         // Mur devant J3 bloque toute la chaine : aucun des 3 ne bouge
         evs.clear();
@@ -232,7 +232,7 @@ BOOST_AUTO_TEST_CASE(PousseesEnChaineMursPuitsEtRobotsInactifs) {
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         gs.plateau.Grille[5][6].ajouterElement(board::TypeCase::WELL, board::Orientation::NORD);
@@ -251,7 +251,7 @@ BOOST_AUTO_TEST_CASE(PousseesEnChaineMursPuitsEtRobotsInactifs) {
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto j1 = makeJoueur(1, {10, 5}, board::Orientation::EST);
@@ -268,7 +268,7 @@ BOOST_AUTO_TEST_CASE(PousseesEnChaineMursPuitsEtRobotsInactifs) {
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto j1 = makeJoueur(1, {2, 2}, board::Orientation::EST);
@@ -283,14 +283,14 @@ BOOST_AUTO_TEST_CASE(PousseesEnChaineMursPuitsEtRobotsInactifs) {
         BOOST_CHECK_EQUAL(j1->getRobot().getPosition().PosX, 4);
         BOOST_CHECK_EQUAL(jDetruit->getRobot().getPosition().PosX, 3);
         BOOST_CHECK_EQUAL(jElim->getRobot().getPosition().PosX, 4);
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_POUSSE), 0);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_POUSSE), 0);
     }
 }
 
 BOOST_AUTO_TEST_CASE(TapisRoulantsExpressEtNormaux) {
     state::GameState gs = makeState();
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     // J1 sur express (2 cases), J2 sur express->simple (1+1=2 cases),
@@ -345,7 +345,7 @@ BOOST_AUTO_TEST_CASE(TapisRoulantsSortiesEtVirages) {
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto jR = makeJoueur(1, {5, 5}, board::Orientation::NORD);
@@ -393,7 +393,7 @@ BOOST_AUTO_TEST_CASE(TapisRoulantsSortiesEtVirages) {
     for (const auto& c : cas) {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto j = makeJoueur(1, {4, 5}, board::Orientation::NORD);
@@ -406,9 +406,9 @@ BOOST_AUTO_TEST_CASE(TapisRoulantsSortiesEtVirages) {
         BOOST_CHECK_EQUAL(j->getRobot().getPosition().PosY, 5);
         BOOST_CHECK_EQUAL(j->getRobot().getDirection(), c.dirRobotAttendue);
         if (c.rotAttendue == 0) {
-            BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_PIVOTE), 0);
+            BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_PIVOTE), 0);
         } else {
-            BOOST_REQUIRE_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_PIVOTE), 1);
+            BOOST_REQUIRE_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_PIVOTE), 1);
             BOOST_CHECK_EQUAL(evs.back().valeur, c.rotAttendue);
         }
     }
@@ -417,7 +417,7 @@ BOOST_AUTO_TEST_CASE(TapisRoulantsSortiesEtVirages) {
     {
         state::GameState gs = makeState();
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto jPuits = makeJoueur(1, {4, 4}, board::Orientation::NORD);
@@ -433,8 +433,8 @@ BOOST_AUTO_TEST_CASE(TapisRoulantsSortiesEtVirages) {
         engines::MouvementPlateau::activerTapis(ctx, false);
         BOOST_CHECK(jPuits->getRobot().estDetruit());
         BOOST_CHECK(jBord->getRobot().estDetruit());
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DETRUIT), 2);
-        BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_PIVOTE), 0);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DETRUIT), 2);
+        BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_PIVOTE), 0);
     }
 }
 
@@ -442,7 +442,7 @@ BOOST_AUTO_TEST_CASE(TapisRoulantsCollisionsEchangesEtTrains) {
     // 1. Collision frontale a 2 + echange frontal + train qui avance + train bloque
     state::GameState gs = makeState();
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     // Collision frontale a 2 vers (5,2)
@@ -506,7 +506,7 @@ BOOST_AUTO_TEST_CASE(TapisRoulantsCollisionATrois) {
     // 3 robots convergent simultanement vers (5,2) : tous doivent rester sur place
     state::GameState gs = makeState();
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     auto c1 = makeJoueur(1, {4, 2}, board::Orientation::NORD);
@@ -527,7 +527,7 @@ BOOST_AUTO_TEST_CASE(TapisRoulantsCollisionATrois) {
 BOOST_AUTO_TEST_CASE(EngrenagesHorairesAntihorairesEtCasLimites) {
     state::GameState gs = makeState();
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     auto jR = makeJoueur(1, {2, 2}, board::Orientation::NORD);
@@ -565,9 +565,9 @@ BOOST_AUTO_TEST_CASE(EngrenagesHorairesAntihorairesEtCasLimites) {
         BOOST_CHECK_EQUAL(jDet->getRobot().getDirection(), board::Orientation::NORD);
         BOOST_CHECK_EQUAL(jElim->getRobot().getDirection(), board::Orientation::NORD);
         BOOST_REQUIRE_EQUAL(evs.size(), 2u);
-        BOOST_CHECK_EQUAL(evs[0].type, engines::TypeEvenement::ROBOT_PIVOTE);
+        BOOST_CHECK_EQUAL(evs[0].type, state::TypeEvenement::ROBOT_PIVOTE);
         BOOST_CHECK_EQUAL(evs[0].valeur, +1);
-        BOOST_CHECK_EQUAL(evs[1].type, engines::TypeEvenement::ROBOT_PIVOTE);
+        BOOST_CHECK_EQUAL(evs[1].type, state::TypeEvenement::ROBOT_PIVOTE);
         BOOST_CHECK_EQUAL(evs[1].valeur, -1);
     }
 }
@@ -589,7 +589,7 @@ BOOST_AUTO_TEST_CASE(RepoussoirsPariteQuatreDirectionsEtCollisions) {
     for (const auto& c : cas) {
         state::GameState gs = makeState(1);
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         gs.plateau.Grille[5][5].ajouterElement(board::TypeCase::PUSHER_ODD, c.orientRepoussoir);
@@ -607,7 +607,7 @@ BOOST_AUTO_TEST_CASE(RepoussoirsPariteQuatreDirectionsEtCollisions) {
     for (int phase = 1; phase <= 5; ++phase) {
         state::GameState gs = makeState(phase);
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         auto jOdd = makeJoueur(1, {3, 5}, board::Orientation::NORD);
@@ -627,7 +627,7 @@ BOOST_AUTO_TEST_CASE(RepoussoirsPariteQuatreDirectionsEtCollisions) {
     {
         state::GameState gs = makeState(2);
         players::PaquetCartes<players::CarteProgramme> paquet;
-        std::vector<engines::EvenementJeu> evs;
+        std::vector<state::EvenementJeu> evs;
         engines::ContexteMoteur ctx{gs, paquet, evs};
 
         // Chaine : J1 en (2,5) pousse J2 en (3,5) -> (3,5), (4,5)
@@ -663,7 +663,7 @@ BOOST_AUTO_TEST_CASE(InteractionsSurPlateauChargeMaelstrom) {
         "assets/boards/Docking_Bay_1.json"
     );
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     // (1,0) aE_fS (tapis simple SUD) -> (1,1) aE_hS (virage gauche SUD)

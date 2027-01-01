@@ -1,11 +1,11 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/players/Joueur.h"
-#include "../../../src/client/players/TableauDeBord.h"
-#include "../../../src/client/players/CarteProgramme.h"
-#include "../../../src/client/players/TypeMouvement.h"
-#include "../../../src/client/board/Robot.h"
-#include "../../../src/client/board/Plateau.h"
+#include "../../../src/shared/players/Joueur.h"
+#include "../../../src/shared/players/TableauDeBord.h"
+#include "../../../src/shared/players/CarteProgramme.h"
+#include "../../../src/shared/players/TypeMouvement.h"
+#include "../../../src/shared/board/Robot.h"
+#include "../../../src/shared/board/Plateau.h"
 
 #include <array>
 #include <vector>

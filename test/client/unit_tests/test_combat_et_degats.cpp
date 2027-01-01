@@ -1,22 +1,22 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/engines/CombatEtDegats.h"
-#include "../../../src/client/engines/ContexteMoteur.h"
-#include "../../../src/client/engines/EvenementJeu.h"
-#include "../../../src/client/engines/TypeEvenement.h"
-#include "../../../src/client/state/GameState.h"
-#include "../../../src/client/state/EtatTour.h"
-#include "../../../src/client/state/EtatPhase.h"
-#include "../../../src/client/players/Joueur.h"
-#include "../../../src/client/players/TableauDeBord.h"
-#include "../../../src/client/players/PaquetCartes.h"
-#include "../../../src/client/players/CarteProgramme.h"
-#include "../../../src/client/players/TypeMouvement.h"
-#include "../../../src/client/board/Plateau.h"
-#include "../../../src/client/board/Robot.h"
-#include "../../../src/client/board/Position.h"
-#include "../../../src/client/board/Orientation.h"
-#include "../../../src/client/board/TypeCase.h"
+#include "../../../src/server/engines/CombatEtDegats.h"
+#include "../../../src/server/engines/ContexteMoteur.h"
+#include "../../../src/shared/state/EvenementJeu.h"
+#include "../../../src/shared/state/TypeEvenement.h"
+#include "../../../src/shared/state/GameState.h"
+#include "../../../src/shared/state/EtatTour.h"
+#include "../../../src/shared/state/EtatPhase.h"
+#include "../../../src/shared/players/Joueur.h"
+#include "../../../src/shared/players/TableauDeBord.h"
+#include "../../../src/shared/players/PaquetCartes.h"
+#include "../../../src/shared/players/CarteProgramme.h"
+#include "../../../src/shared/players/TypeMouvement.h"
+#include "../../../src/shared/board/Plateau.h"
+#include "../../../src/shared/board/Robot.h"
+#include "../../../src/shared/board/Position.h"
+#include "../../../src/shared/board/Orientation.h"
+#include "../../../src/shared/board/TypeCase.h"
 
 #include <memory>
 #include <string>
@@ -50,7 +50,7 @@ state::GameState makeState() {
     return gs;
 }
 
-int compterEvenements(const std::vector<engines::EvenementJeu>& evs, engines::TypeEvenement type) {
+int compterEvenements(const std::vector<state::EvenementJeu>& evs, state::TypeEvenement type) {
     int count = 0;
     for (const auto& e : evs) {
         if (e.type == type) ++count;
@@ -79,7 +79,7 @@ BOOST_AUTO_TEST_SUITE(CombatEtDegatsUnitSuite)
 BOOST_AUTO_TEST_CASE(AppliquerDegatsCasLimitesVerrousEtDestruction) {
     state::GameState gs = makeState();
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     auto j1 = makeJoueur(1, {3, 3}, board::Orientation::NORD, 2);
@@ -111,8 +111,8 @@ BOOST_AUTO_TEST_CASE(AppliquerDegatsCasLimitesVerrousEtDestruction) {
     engines::CombatEtDegats::appliquerDegats(ctx, *j1, 4);
     BOOST_CHECK_EQUAL(j1->getTableau().getDegats(), 4);
     BOOST_CHECK(!j1->getRobot().estDetruit());
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::DEGAT_RECU), 1);
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::REGISTRE_VERROUILLE), 0);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::DEGAT_RECU), 1);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::REGISTRE_VERROUILLE), 0);
     BOOST_CHECK_EQUAL(evs[0].valeur, 4);
 
     // +3 degats -> 7 degats : verrouille registres 4, 3, 2 (evenements 1-indexes: 5, 4, 3)
@@ -128,8 +128,8 @@ BOOST_AUTO_TEST_CASE(AppliquerDegatsCasLimitesVerrousEtDestruction) {
     BOOST_CHECK(j1->getTableau().estRevele(3));
     BOOST_CHECK(j1->getTableau().estRevele(2));
     BOOST_REQUIRE_EQUAL(evs.size(), 4u);
-    BOOST_CHECK_EQUAL(evs[0].type, engines::TypeEvenement::DEGAT_RECU);
-    BOOST_CHECK_EQUAL(evs[1].type, engines::TypeEvenement::REGISTRE_VERROUILLE);
+    BOOST_CHECK_EQUAL(evs[0].type, state::TypeEvenement::DEGAT_RECU);
+    BOOST_CHECK_EQUAL(evs[1].type, state::TypeEvenement::REGISTRE_VERROUILLE);
     BOOST_CHECK_EQUAL(evs[1].valeur, 5);
     BOOST_CHECK_EQUAL(evs[2].valeur, 4);
     BOOST_CHECK_EQUAL(evs[3].valeur, 3);
@@ -142,8 +142,8 @@ BOOST_AUTO_TEST_CASE(AppliquerDegatsCasLimitesVerrousEtDestruction) {
     BOOST_CHECK_EQUAL(j1->getTableau().getVies(), 1);
     BOOST_REQUIRE_EQUAL(gs.ordreDestructionTour.size(), 1u);
     BOOST_CHECK_EQUAL(gs.ordreDestructionTour[0], 1);
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::REGISTRE_VERROUILLE), 2);
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::ROBOT_DETRUIT), 1);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::REGISTRE_VERROUILLE), 2);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::ROBOT_DETRUIT), 1);
 }
 
 BOOST_AUTO_TEST_CASE(AppliquerDegatsEnHorsTensionPoseCarteVerrouillee) {
@@ -157,7 +157,7 @@ BOOST_AUTO_TEST_CASE(AppliquerDegatsEnHorsTensionPoseCarteVerrouillee) {
         },
         {}
     );
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     auto jHT = makeJoueur(1, {2, 2}, board::Orientation::NORD, 3);
@@ -172,7 +172,7 @@ BOOST_AUTO_TEST_CASE(AppliquerDegatsEnHorsTensionPoseCarteVerrouillee) {
     BOOST_CHECK(jHT->getTableau().estVerrouille(4));
     BOOST_CHECK(jHT->getTableau().estVerrouille(3));
     BOOST_CHECK(jHT->getTableau().estVerrouille(2));
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::REGISTRE_VERROUILLE), 3);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::REGISTRE_VERROUILLE), 3);
 
     BOOST_CHECK(jHT->getTableau().getRegistre(4).has_value());
     BOOST_CHECK(jHT->getTableau().estRevele(4));
@@ -185,7 +185,7 @@ BOOST_AUTO_TEST_CASE(AppliquerDegatsEnHorsTensionPoseCarteVerrouillee) {
 BOOST_AUTO_TEST_CASE(DetruireRobotIdempotenceEtElimination) {
     state::GameState gs = makeState();
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     auto j1 = makeJoueur(1, {1, 1}, board::Orientation::NORD, 2);
@@ -199,7 +199,7 @@ BOOST_AUTO_TEST_CASE(DetruireRobotIdempotenceEtElimination) {
     BOOST_REQUIRE_EQUAL(gs.ordreDestructionTour.size(), 1u);
     BOOST_CHECK_EQUAL(gs.ordreDestructionTour[0], 1);
     BOOST_REQUIRE_EQUAL(evs.size(), 1u);
-    BOOST_CHECK_EQUAL(evs[0].type, engines::TypeEvenement::ROBOT_DETRUIT);
+    BOOST_CHECK_EQUAL(evs[0].type, state::TypeEvenement::ROBOT_DETRUIT);
     BOOST_CHECK_EQUAL(evs[0].valeur, 1);
 
     // Double destruction sans reapparition : strictement idempotente
@@ -216,7 +216,7 @@ BOOST_AUTO_TEST_CASE(DetruireRobotIdempotenceEtElimination) {
     BOOST_CHECK_EQUAL(j2->getTableau().getVies(), 0);
     BOOST_CHECK_EQUAL(gs.ordreDestructionTour.size(), 1u); // seul J1
     BOOST_REQUIRE_EQUAL(evs.size(), 1u);
-    BOOST_CHECK_EQUAL(evs[0].type, engines::TypeEvenement::ROBOT_DETRUIT);
+    BOOST_CHECK_EQUAL(evs[0].type, state::TypeEvenement::ROBOT_DETRUIT);
     BOOST_CHECK_EQUAL(evs[0].valeur, 0);
 }
 
@@ -224,7 +224,7 @@ BOOST_AUTO_TEST_CASE(ExecuterTirsLasersPlateauEtRobots) {
     state::GameState gs = makeState();
     gs.degatsEnAttenteValidation[1] = 99; // doit etre nettoye par executerTirsLasers
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     // Laser triple en (1,1) oriente OUEST -> tire vers EST sur J1 en (3,1)
@@ -279,7 +279,7 @@ BOOST_AUTO_TEST_CASE(ExecuterTirsLasersPlateauEtRobots) {
     BOOST_CHECK_EQUAL(j10->getTableau().getDegats(), 0); // J9 bloque par mur
 
     // J1 tire aussi OUEST mais s'arrete au mur ? Non, pas de mur entre (3,1) et (1,1) -> ne touche personne
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::LASER_TIRE), 4);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::LASER_TIRE), 4);
 }
 
 BOOST_AUTO_TEST_CASE(VerifierFinPartieParEliminationTousCas) {
@@ -432,7 +432,7 @@ BOOST_AUTO_TEST_CASE(PositionsEtDirectionsRespawnValides) {
 BOOST_AUTO_TEST_CASE(LasersPlateauToutesOrientationsEtCumul) {
     state::GameState gs = makeState();
     players::PaquetCartes<players::CarteProgramme> paquet;
-    std::vector<engines::EvenementJeu> evs;
+    std::vector<state::EvenementJeu> evs;
     engines::ContexteMoteur ctx{gs, paquet, evs};
 
     // 4 lasers pointant vers la case centrale (5,5) depuis les 4 directions
@@ -450,13 +450,13 @@ BOOST_AUTO_TEST_CASE(LasersPlateauToutesOrientationsEtCumul) {
     BOOST_CHECK(cible->getTableau().estVerrouille(4));
     BOOST_CHECK(cible->getTableau().estVerrouille(3));
     BOOST_CHECK(cible->getTableau().estVerrouille(2));
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::LASER_TIRE), 4);
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::DEGAT_RECU), 1);
-    BOOST_CHECK_EQUAL(compterEvenements(evs, engines::TypeEvenement::REGISTRE_VERROUILLE), 3);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::LASER_TIRE), 4);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::DEGAT_RECU), 1);
+    BOOST_CHECK_EQUAL(compterEvenements(evs, state::TypeEvenement::REGISTRE_VERROUILLE), 3);
 
     // Tous les LASER_TIRE du plateau ont idJoueur == -1
     for (const auto& e : evs) {
-        if (e.type == engines::TypeEvenement::LASER_TIRE) {
+        if (e.type == state::TypeEvenement::LASER_TIRE) {
             BOOST_CHECK_EQUAL(e.idJoueur, -1);
             BOOST_CHECK_EQUAL(e.posArrivee.PosX, 5);
             BOOST_CHECK_EQUAL(e.posArrivee.PosY, 5);

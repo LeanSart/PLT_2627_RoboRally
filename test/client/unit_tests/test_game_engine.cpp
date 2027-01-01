@@ -1,21 +1,21 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/engines/GameEngine.h"
-#include "../../../src/client/engines/EvenementJeu.h"
-#include "../../../src/client/engines/TypeEvenement.h"
-#include "../../../src/client/state/GameState.h"
-#include "../../../src/client/state/EtatTour.h"
-#include "../../../src/client/state/EtatPhase.h"
-#include "../../../src/client/players/Joueur.h"
-#include "../../../src/client/players/TableauDeBord.h"
-#include "../../../src/client/players/CarteProgramme.h"
-#include "../../../src/client/players/TypeMouvement.h"
-#include "../../../src/client/board/Plateau.h"
-#include "../../../src/client/board/Robot.h"
-#include "../../../src/client/board/Position.h"
-#include "../../../src/client/board/Orientation.h"
-#include "../../../src/client/board/TypeCase.h"
-#include "../../../src/client/file/path.h"
+#include "../../../src/server/engines/GameEngine.h"
+#include "../../../src/shared/state/EvenementJeu.h"
+#include "../../../src/shared/state/TypeEvenement.h"
+#include "../../../src/shared/state/GameState.h"
+#include "../../../src/shared/state/EtatTour.h"
+#include "../../../src/shared/state/EtatPhase.h"
+#include "../../../src/shared/players/Joueur.h"
+#include "../../../src/shared/players/TableauDeBord.h"
+#include "../../../src/shared/players/CarteProgramme.h"
+#include "../../../src/shared/players/TypeMouvement.h"
+#include "../../../src/shared/board/Plateau.h"
+#include "../../../src/shared/board/Robot.h"
+#include "../../../src/shared/board/Position.h"
+#include "../../../src/shared/board/Orientation.h"
+#include "../../../src/shared/board/TypeCase.h"
+#include "../../../src/shared/file/path.h"
 
 #include <array>
 #include <cstdio>
@@ -43,7 +43,7 @@ std::shared_ptr<players::Joueur> makeJoueur(
     return j;
 }
 
-int compterEvenements(const std::vector<engines::EvenementJeu>& evs, engines::TypeEvenement type) {
+int compterEvenements(const std::vector<state::EvenementJeu>& evs, state::TypeEvenement type) {
     int count = 0;
     for (const auto& e : evs) {
         if (e.type == type) ++count;
@@ -333,7 +333,7 @@ BOOST_AUTO_TEST_CASE(ExecutionPhaseRevelationOrdreVitesseEtEffacementFinTour) {
     BOOST_CHECK(engine.getGameState().etatPhase == state::EtatPhase::ETAPE_B_DEPLACEMENT_ROBOTS);
     BOOST_CHECK(engine.getGameState().joueurs[0]->getTableau().estRevele(0));
     BOOST_CHECK(engine.getGameState().joueurs[1]->getTableau().estRevele(0));
-    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), engines::TypeEvenement::CARTE_REVELEE), 2);
+    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), state::TypeEvenement::CARTE_REVELEE), 2);
 
     // Etape B : J2 (800) bouge avant J1 (300)
     engine.viderEvenements();
@@ -343,7 +343,7 @@ BOOST_AUTO_TEST_CASE(ExecutionPhaseRevelationOrdreVitesseEtEffacementFinTour) {
     BOOST_CHECK_EQUAL(engine.getGameState().joueurs[1]->getRobot().getPosition().PosY, 4);
     BOOST_CHECK_EQUAL(engine.getGameState().joueurs[0]->getRobot().getPosition().PosX, 5);
     BOOST_CHECK_EQUAL(engine.getGameState().joueurs[0]->getRobot().getPosition().PosY, 5);
-    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), engines::TypeEvenement::ROBOT_POUSSE), 0);
+    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), state::TypeEvenement::ROBOT_POUSSE), 0);
 
     // Verification : un robot detruit par un adversaire plus rapide n'execute pas sa carte
     state::GameState gsKill;
@@ -419,7 +419,7 @@ BOOST_AUTO_TEST_CASE(DrapeauxDansLOrdreArchiveReparationEtEffacementRegistres) {
     BOOST_CHECK(j2Res.getTableau().getRegistre(4).has_value());
     BOOST_CHECK_EQUAL(j2Res.getRobot().getArchive().PosX, 4);
     BOOST_CHECK_EQUAL(j2Res.getRobot().getArchive().PosY, 4);
-    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), engines::TypeEvenement::ROBOT_REPARE), 1);
+    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), state::TypeEvenement::ROBOT_REPARE), 1);
 
     // Fin de tour -> nouveau tour incremente numeroTour
     engine.executerEtapeSuivante();
@@ -465,7 +465,7 @@ BOOST_AUTO_TEST_CASE(HorsTensionDeclarationActivationEtMaintien) {
     BOOST_CHECK(!j1HT.getTableau().getRegistre(4).has_value());
     BOOST_CHECK(j1HT.getMain().empty());
     BOOST_CHECK(j1HT.aValideProgrammation);
-    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), engines::TypeEvenement::HORS_TENSION_ACTIVE), 1);
+    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), state::TypeEvenement::HORS_TENSION_ACTIVE), 1);
 
     // Tour suivant : J1 etait deja hors tension -> etat MAINTIEN_HORS_TENSION
     engine.demarrerNouveauTour();
@@ -603,7 +603,7 @@ BOOST_AUTO_TEST_CASE(RespawnOrdreDestructionEtRemiseADeuxDegats) {
     BOOST_CHECK(!engine.getGameState().joueurs[0]->getTableau().getRegistre(4).has_value());
     BOOST_CHECK_EQUAL(engine.getGameState().joueurs[0]->getTableau().getDegats(), 2);
     BOOST_CHECK(!engine.getGameState().joueurs[0]->getTableau().horsTensionAnnonce);
-    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), engines::TypeEvenement::ROBOT_REAPPARU), 2);
+    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), state::TypeEvenement::ROBOT_REAPPARU), 2);
 }
 
 BOOST_AUTO_TEST_CASE(VueEvenementsPartieTermineeEtSaveLoadComplet) {
@@ -643,7 +643,7 @@ BOOST_AUTO_TEST_CASE(VueEvenementsPartieTermineeEtSaveLoadComplet) {
     BOOST_CHECK_EQUAL(charge.getGameState().joueurs[0]->getTableau().getRegistre(0)->id, main1[0].id);
     BOOST_CHECK_EQUAL(charge.getGameState().joueurs[1]->getMain().size(), 9u);
     // load() declenche autoSave() et emet PARTIE_SAUVEGARDEE
-    // BOOST_CHECK_EQUAL(compterEvenements(charge.getEvenements(), engines::TypeEvenement::PARTIE_SAUVEGARDEE), 1);
+    // BOOST_CHECK_EQUAL(compterEvenements(charge.getEvenements(), state::TypeEvenement::PARTIE_SAUVEGARDEE), 1);
     charge.viderEvenements();
     BOOST_CHECK(charge.getEvenements().empty());
 
@@ -706,7 +706,7 @@ BOOST_AUTO_TEST_CASE(ReparationSimpleCheckpointsSequentielsEtVictoire) {
     BOOST_CHECK_EQUAL(engine.getGameState().joueurs[1]->getTableau().getDegats(), 0);
     BOOST_CHECK_EQUAL(engine.getGameState().joueurs[2]->getDernierDrapeauTouche(), 0);
     BOOST_CHECK_EQUAL(engine.getGameState().joueurs[3]->getDernierDrapeauTouche(), 0);
-    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), engines::TypeEvenement::DRAPEAU_TOUCHE), 0);
+    BOOST_CHECK_EQUAL(compterEvenements(engine.getEvenements(), state::TypeEvenement::DRAPEAU_TOUCHE), 0);
 
     // 2. Checkpoints 1 -> 2 -> 3 dans l'ordre + toucher drapeau 1 deux fois ne duplique pas
     state::GameState gsWin;
@@ -726,7 +726,7 @@ BOOST_AUTO_TEST_CASE(ReparationSimpleCheckpointsSequentielsEtVictoire) {
     winEng.executerEtapeSuivante();
     BOOST_CHECK_EQUAL(winEng.getGameState().joueurs[0]->getDernierDrapeauTouche(), 1);
     BOOST_CHECK_EQUAL(winEng.getGameState().idGagnant, -1);
-    BOOST_CHECK_EQUAL(compterEvenements(winEng.getEvenements(), engines::TypeEvenement::DRAPEAU_TOUCHE), 1);
+    BOOST_CHECK_EQUAL(compterEvenements(winEng.getEvenements(), state::TypeEvenement::DRAPEAU_TOUCHE), 1);
 
     // Retour en ETAPE_E sur drapeau 1 : pas de nouveau DRAPEAU_TOUCHE
     winEng.viderEvenements();
@@ -735,7 +735,7 @@ BOOST_AUTO_TEST_CASE(ReparationSimpleCheckpointsSequentielsEtVictoire) {
     engines::GameEngine dupEng(gsDup);
     dupEng.executerEtapeSuivante();
     BOOST_CHECK_EQUAL(dupEng.getGameState().joueurs[0]->getDernierDrapeauTouche(), 1);
-    BOOST_CHECK_EQUAL(compterEvenements(dupEng.getEvenements(), engines::TypeEvenement::DRAPEAU_TOUCHE), 0);
+    BOOST_CHECK_EQUAL(compterEvenements(dupEng.getEvenements(), state::TypeEvenement::DRAPEAU_TOUCHE), 0);
 
     // Drapeau 2 puis drapeau 3 => VICTOIRE et PARTIE_TERMINEE immediate
     state::GameState gs2 = dupEng.getGameState();
@@ -759,7 +759,7 @@ BOOST_AUTO_TEST_CASE(ReparationSimpleCheckpointsSequentielsEtVictoire) {
     BOOST_CHECK_EQUAL(eng3.getGameState().joueurs[0]->getDernierDrapeauTouche(), 3);
     BOOST_CHECK_EQUAL(eng3.getGameState().idGagnant, 1);
     BOOST_CHECK(eng3.getGameState().etatTour == state::EtatTour::PARTIE_TERMINEE);
-    BOOST_CHECK_EQUAL(compterEvenements(eng3.getEvenements(), engines::TypeEvenement::VICTOIRE), 1);
+    BOOST_CHECK_EQUAL(compterEvenements(eng3.getEvenements(), state::TypeEvenement::VICTOIRE), 1);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

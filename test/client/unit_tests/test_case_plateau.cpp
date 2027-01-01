@@ -1,8 +1,8 @@
 #include <boost/test/unit_test.hpp>
 
-#include "../../../src/client/board/Case_Plateau.h"
-#include "../../../src/client/board/TypeCase.h"
-#include "../../../src/client/board/Orientation.h"
+#include "../../../src/shared/board/Case_Plateau.h"
+#include "../../../src/shared/board/TypeCase.h"
+#include "../../../src/shared/board/Orientation.h"
 
 #include <array>
 
